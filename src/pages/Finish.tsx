@@ -10,6 +10,8 @@ import { useJourney } from '../journey/useJourney';
 import { setStatus } from '../store/slices/returnsSlice';
 import { Field, SelectInput, TextInput } from '../ui/fields';
 import Stage from '../ui/Stage';
+import { Explain } from '../ui/Explain';
+import { lateCharges } from '../ui/words';
 import { downloadJson } from '../ui/download';
 import './Finish.css';
 
@@ -28,6 +30,7 @@ const Finish = () => {
     const { taxpayer, name, ret, returnId: key, rules, issues, computation: c, today, filedOn, progress } = journey;
     const mark = (status: FilingStatus) => dispatch(setStatus({ key, status, today }));
     const draft = ret.status === 'Draft';
+    const extra = lateCharges(c);
 
     if (draft && issues.length > 0) return <Navigate to="/return" replace />;
     if (draft && today > rules.belatedDeadline) return <Navigate to="/" replace />;
@@ -48,7 +51,7 @@ const Finish = () => {
             <Stage progress={[1, 1, 1, 1, 1, 1]} seed={taxpayer.id} balance={c.balance}>
                 <div className="finish">
                     <h1>{words[ret.status][0]}</h1>
-                    <p className="lede">{words[ret.status][1]}</p>
+                    <p className="lede"><Explain>{words[ret.status][1]}</Explain></p>
                     <ol className="track">
                         {stages.map(([status, label], i) => (
                             <li key={status}>
@@ -91,7 +94,9 @@ const Finish = () => {
                     {c.balance > 0 && (
                         <li>
                             <h2>Pay {rupees(c.balance)}</h2>
-                            <p>On the portal, choose e-Pay Tax, then self-assessment tax. When it's done, <Link to="/return/paid?review">add the payment to your return</Link>.</p>
+                            <p><Explain>{`Your tax is ${rupees(c.taxLiability)}${extra && `, plus ${extra}`}.${c.taxesPaid > 0 ? ` You've already paid ${rupees(c.taxesPaid)}.` : ''} All of this goes to the government, and it's the same wherever you file.`}</Explain></p>
+                            <Link to="/pay-less">See legal ways to pay less</Link>
+                            <p><Explain>On the portal, choose e-Pay Tax, then self-assessment tax.</Explain> When it's done, <Link to="/return/paid?review">add the payment to your return</Link>.</p>
                         </li>
                     )}
                     <li>
@@ -100,7 +105,7 @@ const Finish = () => {
                     </li>
                     <li>
                         <h2>File on the portal</h2>
-                        <p>Sign in at <a href={PORTAL} target="_blank" rel="noreferrer">incometax.gov.in</a>, then choose e-File, Income Tax Return, AY {rules.id} and ITR-1.</p>
+                        <p>Sign in at <a href={PORTAL} target="_blank" rel="noreferrer">incometax.gov.in</a><Explain>{`, then choose e-File, Income Tax Return, AY ${rules.id} and ITR-1.`}</Explain></p>
                     </li>
                     <li>
                         <h2>Tell me when it's in</h2>

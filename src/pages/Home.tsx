@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { formatDate } from '../filing/dates';
 import { CHAPTERS } from '../filing/validation';
 import { useJourney } from '../journey/useJourney';
+import { Explain } from '../ui/Explain';
 import Stage from '../ui/Stage';
 import { greeting } from '../ui/words';
 import Meet from './Meet';
@@ -37,12 +38,12 @@ const Home = () => {
                     <Link className="button" to={filed || ready ? '/finish' : '/return'}>
                         {filed ? 'Track my return' : ready ? 'Take me through filing' : fresh ? 'Start' : next ? 'Continue' : 'Review my answers'}
                     </Link>
-                    {!fresh && <Link to="/summary">See how it's worked out</Link>}
+                    {!fresh && <><Link to="/summary">See how it's worked out</Link><Link to="/pay-less">Ways to pay less</Link></>}
                 </div>
                 {!filed && (closed ? (
-                    <p className="callout stop">Filing for this year closed on {formatDate(rules.belatedDeadline)}. Only an updated return (ITR-U) on the income tax portal is possible now.</p>
+                    <p className="callout stop">Filing for this year closed on {formatDate(rules.belatedDeadline)}. <Explain>Only an updated return on the income tax portal is possible now.</Explain></p>
                 ) : isLate ? (
-                    <p className="callout">The due date has passed, but you can still file until {formatDate(rules.belatedDeadline)}. A late fee may apply.</p>
+                    <p className="callout">The due date has passed, but you can still file until {formatDate(rules.belatedDeadline)}. <Explain>A late fee may apply.</Explain></p>
                 ) : <p className="callout good">You have until {formatDate(rules.dueDate)} to file on time.</p>)}
                 {!filed && !fresh && !ready && (
                     <ol className="path">

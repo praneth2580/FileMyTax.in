@@ -1,5 +1,6 @@
 import { createContext, useContext, useId, type ReactNode } from 'react';
 import { Check, Plus, X } from 'lucide-react';
+import { Explain, LabelHelp, Meanings } from './Explain';
 import { spokenAmount } from './words';
 import './fields.css';
 
@@ -14,9 +15,9 @@ export const Field = ({ label, error, note, wide, children }: FieldProps) => {
     const id = useId();
     return (
         <div className={`field ${wide ? 'wide' : ''} ${error ? 'bad' : ''}`}>
-            <label htmlFor={id}>{label}</label>
+            <div className="field-label"><label htmlFor={id}>{label}</label><LabelHelp text={label} /></div>
             <FieldId value={id}>{children}</FieldId>
-            {error ? <span className="field-error">{error}</span> : note && <span className="field-note">{note}</span>}
+            {error ? <span className="field-error">{error}</span> : note && <span className="field-note">{typeof note === 'string' ? <Explain>{note}</Explain> : note}</span>}
         </div>
     );
 };
@@ -70,17 +71,20 @@ export const Toggle = ({ checked, onChange, children }: { checked: boolean; onCh
 export const Choices = ({ options, chosen, onPick, many }: {
     options: Option[]; chosen: string[]; onPick: (value: string) => void; many?: boolean;
 }) => (
-    <div className={`choices ${many ? 'many' : ''}`} role="group">
-        {options.map(([value, label, detail]) => {
-            const on = chosen.includes(value);
-            return (
-                <button type="button" key={value} className="choice" aria-pressed={on} onClick={() => onPick(value)}>
-                    <span className="tick" aria-hidden="true">{on && <Check size={14} strokeWidth={3} />}</span>
-                    <span><strong>{label}</strong>{detail && <small>{detail}</small>}</span>
-                </button>
-            );
-        })}
-    </div>
+    <>
+        <div className={`choices ${many ? 'many' : ''}`} role="group">
+            {options.map(([value, label, detail]) => {
+                const on = chosen.includes(value);
+                return (
+                    <button type="button" key={value} className="choice" aria-pressed={on} onClick={() => onPick(value)}>
+                        <span className="tick" aria-hidden="true">{on && <Check size={14} strokeWidth={3} />}</span>
+                        <span><strong>{label}</strong>{detail && <small>{detail}</small>}</span>
+                    </button>
+                );
+            })}
+        </div>
+        <Meanings of={options.map(([, label, detail]) => `${label}. ${detail ?? ''}`).join(' ')} />
+    </>
 );
 
 export type Column<T> = { key: keyof T & string; label: string } & (

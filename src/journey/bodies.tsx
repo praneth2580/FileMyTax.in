@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { EMPLOYER_CATEGORIES, STATES, TDS_SECTIONS } from '../filing/codes';
 import { rupees } from '../filing/dates';
 import type { ReturnData } from '../filing/model';
+import { Explain } from '../ui/Explain';
 import { BigMoney, Choices, Field, MoneyInput, Rows, SelectInput, TextInput, Toggle } from '../ui/fields';
 import { chosenTopics, toggleTopic, topicOptions, type TopicGroup } from './topics';
 import type { Ctx } from './types';
@@ -16,7 +17,7 @@ const EXCLUSIONS = [
 
 export const Fit = ({ data, answer, update }: Ctx) => (
     <>
-        <ul className="plain-list">{EXCLUSIONS.map(e => <li key={e}>{e}</li>)}</ul>
+        <ul className="plain-list">{EXCLUSIONS.map(e => <li key={e}><Explain>{e}</Explain></li>)}</ul>
         <Choices chosen={data.eligible ? ['none'] : data.topics.includes('unfit') ? ['some'] : []}
             options={[['none', 'None of these'], ['some', 'At least one applies']]}
             onPick={v => {
@@ -65,7 +66,12 @@ export const Employer = ({ data, answer }: Ctx) => (
 );
 
 export const Salary = ({ data, patch, err }: Ctx) => (
-    <BigMoney label="Gross salary for the year" value={data.salary.salary} error={err('income')} onChange={salary => patch('salary', { salary })} />
+    <>
+        <BigMoney label="Gross salary for the year" value={data.salary.salary} error={err('income')} onChange={salary => patch('salary', { salary })} />
+        <p className="callout">
+            <Explain>Only know your CTC or LPA? Don't enter that. It often includes your employer's PF payment and gratuity, so your real figure is usually lower and so is your tax.</Explain>
+        </p>
+    </>
 );
 
 const topicPicker = (group: TopicGroup) => {
@@ -189,7 +195,7 @@ export const Shares = ({ data: { ltcg }, patch, err, computation: c }: Ctx) => (
 );
 
 export const NoSavings = () => (
-    <p className="callout">Your PF, insurance, rent and similar claims only work in the old regime, and that closed on the due date. I'll skip those questions.</p>
+    <p className="callout"><Explain>Your PF, insurance, rent and similar claims only work in the old regime, and that closed on the due date. I'll skip those questions.</Explain></p>
 );
 
 /** Shows how much of a capped deduction has been used. */

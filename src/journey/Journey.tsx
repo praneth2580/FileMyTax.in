@@ -5,6 +5,7 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-
 import { CHAPTERS } from '../filing/validation';
 import type { ReturnData } from '../filing/model';
 import { markDone } from '../store/slices/returnsSlice';
+import { Explain, Meanings } from '../ui/Explain';
 import Stage from '../ui/Stage';
 import Check from './Check';
 import { nextQuestion, visibleQuestions } from './questions';
@@ -84,11 +85,12 @@ const Conversation = ({ journey, id }: { journey: NonNullable<ReturnType<typeof 
                 {isCheck ? <Check ctx={ctx} questions={visible} heading={heading} /> : (
                     <form className="question" onSubmit={submit} noValidate>
                         <h1 ref={heading} tabIndex={-1}>{question.ask(state)}</h1>
-                        {question.help && <p className="lede">{question.help}</p>}
+                        {question.help && <p className="lede"><Explain>{question.help}</Explain></p>}
+                        <Meanings of={question.ask(state)} />
                         <question.Body {...ctx} />
-                        {question.where && <details className="where"><summary>Where do I find this?</summary><p>{question.where}</p></details>}
+                        {question.where && <details className="where"><summary>Where do I find this?</summary><p><Explain>{question.where}</Explain></p></details>}
                         {tried && open.length > 0 && (
-                            <div className="callout stop" role="alert">{open.map((i, n) => <p key={n}>{i.message}</p>)}</div>
+                            <div className="callout stop" role="alert">{open.map((i, n) => <p key={n}><Explain>{i.message}</Explain></p>)}</div>
                         )}
                         {(!question.picks || (ret.done.includes(id) && open.length === 0)) && question.id !== 'form' && (
                             <div className="actions"><button className="button">Continue</button></div>

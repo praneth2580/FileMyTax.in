@@ -27,7 +27,7 @@ const Stage = ({ children, progress, seed, balance, partial, compact }: Props) =
                 {balance !== undefined && (
                     <p className={`seal-figure ${refund ? 'refund' : ''}`}>
                         <span className="seal-amount">₹{Math.abs(shown).toLocaleString('en-IN')}</span>
-                        <span className="seal-label">{refund ? 'coming back to you' : partial ? 'tax so far' : 'to pay'}</span>
+                        <span className="seal-label">{refund ? 'coming back to you' : partial ? 'to pay so far' : 'to pay'}</span>
                     </p>
                 )}
             </div>

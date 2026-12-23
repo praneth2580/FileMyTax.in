@@ -4,6 +4,7 @@ import { useDispatch } from 'react-redux';
 import { Navigate } from 'react-router-dom';
 import { useJourney } from '../journey/useJourney';
 import { addDocuments, removeDocument } from '../store/slices/returnsSlice';
+import { LabelHelp } from '../ui/Explain';
 import './Papers.css';
 
 const KINDS: [category: string, why: string][] = [
@@ -38,7 +39,7 @@ const Papers = () => {
                         <li key={kind}>
                             <span className={`paper-dot ${files.length ? 'have' : ''}`}>{files.length > 0 && <Check size={16} strokeWidth={3} />}</span>
                             <div>
-                                <h2>{kind === 'Investment Proofs' ? 'Proofs and receipts' : kind}</h2>
+                                <h2>{kind === 'Investment Proofs' ? 'Proofs and receipts' : kind} <LabelHelp text={kind} /></h2>
                                 <p>{why}</p>
                                 {files.map(f => (
                                     <p className="paper-file" key={f.id}>

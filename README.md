@@ -31,6 +31,8 @@ A personal assistant rather than a dashboard: no sidebar, one question on screen
 *   `src/journey/questions.ts`: the whole conversation in order. Add a question here.
 *   `src/journey/topics.ts`: the "which of these apply?" answers that decide which questions appear.
 *   `src/ui/Rosette.tsx`: the banknote-style seal that draws itself as chapters are completed.
+*   `src/ui/glossary.ts`: plain meanings. Text wrapped in `<Explain>` links these words by itself.
+*   `src/tax/ideas.ts`: legal ways to pay less, priced by the tax engine.
 *   `src/pages/`: home, meeting a new person, filing and tracking, tax working, papers, people, and your data.
 
 Colours come from Indian banknotes and are defined in `src/index.css`. The typeface is Anek Latin, hosted with the app.

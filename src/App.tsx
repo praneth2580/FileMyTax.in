@@ -4,8 +4,10 @@ import Finish from './pages/Finish';
 import Home from './pages/Home';
 import Meet from './pages/Meet';
 import Papers from './pages/Papers';
+import PayLess from './pages/PayLess';
 import People from './pages/People';
 import Summary from './pages/Summary';
+import Words from './pages/Words';
 import YourData from './pages/YourData';
 import Shell from './ui/Shell';
 
@@ -18,6 +20,8 @@ const App = () => (
         <Route path="return/:id?" element={<Journey />} />
         <Route path="finish" element={<Finish />} />
         <Route path="summary" element={<Summary />} />
+        <Route path="pay-less" element={<PayLess />} />
+        <Route path="words" element={<Words />} />
         <Route path="papers" element={<Papers />} />
         <Route path="people" element={<People />} />
         <Route path="people/:id" element={<Meet />} />

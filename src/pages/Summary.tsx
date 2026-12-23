@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { formatDate, rupees } from '../filing/dates';
 import { fullName, maskPan } from '../filing/model';
 import { useJourney } from '../journey/useJourney';
+import { Explain } from '../ui/Explain';
 import './Summary.css';
 
 type Line = [label: string, amount: number];
@@ -17,8 +18,8 @@ const Summary = () => {
         <section>
             <h2>{title}</h2>
             <dl>
-                {lines.filter(([, amount]) => amount !== 0).map(([label, amount]) => <div key={label}><dt>{label}</dt><dd>{rupees(amount)}</dd></div>)}
-                <div className="total"><dt>{total[0]}</dt><dd>{rupees(total[1])}</dd></div>
+                {lines.filter(([, amount]) => amount !== 0).map(([label, amount]) => <div key={label}><dt><Explain>{label}</Explain></dt><dd>{rupees(amount)}</dd></div>)}
+                <div className="total"><dt><Explain>{total[0]}</Explain></dt><dd>{rupees(total[1])}</dd></div>
             </dl>
         </section>
     );
@@ -27,7 +28,7 @@ const Summary = () => {
         <div className="page">
             <div>
                 <h1>How your tax is worked out</h1>
-                <p className="lede">{fullName(taxpayer)}, PAN {maskPan(taxpayer.pan)}. {rules.label}, {regime} regime, as of {formatDate(filedOn)}.</p>
+                <p className="lede">{fullName(taxpayer)}, PAN {maskPan(taxpayer.pan)}. <Explain>{`${rules.label}, ${regime} regime`}</Explain>, as of {formatDate(filedOn)}.</p>
             </div>
             <article className="slip">
                 {block('What came in', ['Gross total income', c.grossTotalIncome], [

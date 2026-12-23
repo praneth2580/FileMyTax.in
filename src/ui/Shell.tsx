@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Database, FileText, Plus, ReceiptText, Users } from 'lucide-react';
+import { BookOpen, Database, FileText, PiggyBank, Plus, ReceiptText, Users } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { fullName, maskPan } from '../filing/model';
@@ -36,6 +36,8 @@ const Shell = () => {
                             <Link to="/new" onClick={close}><Plus size={20} /> Add a family member</Link>
                             <hr />
                             <Link to="/summary" onClick={close}><ReceiptText size={20} /> Tax working</Link>
+                            <Link to="/pay-less" onClick={close}><PiggyBank size={20} /> Ways to pay less</Link>
+                            <Link to="/words" onClick={close}><BookOpen size={20} /> Tax words explained</Link>
                             <Link to="/papers" onClick={close}><FileText size={20} /> Papers to keep</Link>
                             <Link to="/people" onClick={close}><Users size={20} /> People</Link>
                             <Link to="/data" onClick={close}><Database size={20} /> Your data</Link>

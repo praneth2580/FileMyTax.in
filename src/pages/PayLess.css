@@ -1,0 +1,52 @@
+.ideas {
+    list-style: none;
+}
+
+.ideas > li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding: 1.25rem 0;
+    border-top: 1px solid var(--line);
+}
+
+h2 + .ideas {
+    margin-top: 0.75rem;
+}
+
+.ideas h3 {
+    font-size: 1.1875rem;
+    font-weight: 700;
+}
+
+.idea-saving {
+    flex: none;
+    color: var(--green);
+    font-size: 1.75rem;
+    font-weight: 750;
+    font-stretch: 88%;
+    line-height: 1.1;
+    text-align: right;
+}
+
+.idea-saving span {
+    display: block;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    font-stretch: 100%;
+}
+
+@media (max-width: 600px) {
+    .ideas > li {
+        flex-direction: column;
+    }
+
+    .idea-saving {
+        order: -1;
+        text-align: left;
+    }
+
+    .idea-saving span {
+        display: inline;
+    }
+}
