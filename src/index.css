@@ -194,6 +194,16 @@ h1 + .lede {
     color: var(--magenta);
 }
 
+/* Read aloud, not shown. */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /* A quieter page for reading, away from the conversation. */
 .page {
     display: grid;

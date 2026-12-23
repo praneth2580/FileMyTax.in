@@ -17,7 +17,7 @@ export interface Computation {
     ltcg: number;
     grossTotalIncome: number;
     /** Each deduction after its own limit and the gross total income cap. */
-    deductions: { s80C: number; s80CCD1B: number; s80CCD2: number; s80D: number; s80G: number; s80TTA: number; s80TTB: number };
+    deductions: { s80C: number; s80CCD1B: number; s80CCD2: number; s80D: number; s80G: number; s80TTA: number; s80TTB: number; other: number };
     totalDeductions: number;
     taxableIncome: number;
     slabTax: number;
@@ -140,7 +140,8 @@ const interestDue = (
     return { s234A: Math.round(s234A), s234B: Math.round(s234B), s234C: Math.round(s234C) };
 };
 
-export const compute = (data: ReturnData, dob: string, regime: Regime, rules: YearRules, filedOn: string): Computation => {
+/** `otherOldDeductions` is for the planner: old regime claims, such as 80E, that the return doesn't ask about yet. */
+export const compute = (data: ReturnData, dob: string, regime: Regime, rules: YearRules, filedOn: string, otherOldDeductions = 0): Computation => {
     const r = rules[regime];
     const isOld = regime === 'old';
     const { salary: s, house: h, other: o, deductions: d, taxes } = data;
@@ -188,6 +189,7 @@ export const compute = (data: ReturnData, dob: string, regime: Regime, rules: Ye
         s80G: isOld ? sum(eligibleDonations(d.donations, rules.limits.donationCash), n => n) : 0,
         s80TTA: isOld && !senior ? Math.min(o.savingsInterest, rules.limits.section80TTA) : 0,
         s80TTB: isOld && senior ? Math.min(o.savingsInterest + o.depositInterest, rules.limits.section80TTB) : 0,
+        other: isOld ? otherOldDeductions : 0,
     };
     let room = grossTotalIncome;
     const deductions = { ...claims };

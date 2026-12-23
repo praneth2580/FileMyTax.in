@@ -3,8 +3,9 @@ import { Check, Download } from 'lucide-react';
 import { useDispatch } from 'react-redux';
 import { Link, Navigate } from 'react-router-dom';
 import { AADHAAR, ACCOUNT_NO, ACCOUNT_TYPES, IFSC } from '../filing/codes';
-import { formatDate, rupees } from '../filing/dates';
+import { formatDate } from '../filing/dates';
 import type { FilingStatus } from '../filing/model';
+import { PORTAL } from '../filing/portal';
 import { buildItr1, type PrivateDetails } from '../itr/itr1';
 import { useJourney } from '../journey/useJourney';
 import { setStatus } from '../store/slices/returnsSlice';
@@ -12,13 +13,12 @@ import { Field, SelectInput, TextInput } from '../ui/fields';
 import { Reopen } from '../ui/Reopen';
 import Stage from '../ui/Stage';
 import { Explain } from '../ui/Explain';
-import { lateCharges, onlyLateFee } from '../ui/words';
 import { downloadJson } from '../ui/download';
+import FilingGuide, { PortalLink } from './FilingGuide';
 import './Finish.css';
 
 /** Issued when registering as a software provider with the income tax department. */
 const SOFTWARE_ID: string | undefined = import.meta.env.VITE_ITR_SOFTWARE_ID || undefined;
-const PORTAL = 'https://www.incometax.gov.in/iec/foportal/';
 
 const Finish = () => {
     const journey = useJourney();
@@ -28,10 +28,9 @@ const Finish = () => {
     const [tried, setTried] = useState(false);
     if (!journey) return <Navigate to="/" replace />;
 
-    const { taxpayer, name, ret, returnId: key, rules, issues, computation: c, today, filedOn, progress, correcting } = journey;
+    const { taxpayer, name, ret, returnId: key, rules, issues, computation: c, today, filedOn, progress, correcting, isLate } = journey;
     const mark = (status: Exclude<FilingStatus, 'Draft'>) => dispatch(setStatus({ key, status, today }));
     const draft = ret.status === 'Draft';
-    const extra = lateCharges(c);
 
     if (draft && issues.length > 0) return <Navigate to="/return" replace />;
     if (draft && !correcting && today > rules.belatedDeadline) return <Navigate to="/" replace />;
@@ -53,7 +52,23 @@ const Finish = () => {
                 <div className="finish">
                     <h1>{words[ret.status][0]}</h1>
                     <p className="lede"><Explain>{words[ret.status][1]}</Explain></p>
-                    <div className="actions"><Reopen returnId={key} /></div>
+                    {ret.status === 'Filed' && (
+                        <>
+                            <PortalLink to={PORTAL.verify} button>Verify my return</PortalLink>
+                            <ol className="taps">
+                                <li>Enter your PAN, choose assessment year <b>{rules.id}</b>, then enter your acknowledgement number and mobile number.</li>
+                                <li>Choose <b>OTP on mobile number registered with Aadhaar</b> and enter the code.</li>
+                                <li>Come back and tap "I verified it" below. If you already verified while filing, tap it now.</li>
+                            </ol>
+                            <p>Need another way, such as net banking? <PortalLink to={PORTAL.verifyHelp}>See every option</PortalLink></p>
+                        </>
+                    )}
+                    {(ret.status === 'Verified' || (ret.status === 'Processed' && c.balance < 0)) && (
+                        <>
+                            <PortalLink to={PORTAL.signIn} button>Check on my return</PortalLink>
+                            <p>After signing in, tap <b>e-File</b>, then <b>Income Tax Returns</b>, then <b>View Filed Returns</b>. The status{c.balance < 0 && ' and your refund'} will be next to {rules.id}.</p>
+                        </>
+                    )}
                     <ol className="track">
                         {stages.map(([status, label], i) => (
                             <li key={status}>
@@ -64,6 +79,7 @@ const Finish = () => {
                         ))}
                     </ol>
                     <p>I can't see the portal, so tap each step when it happens.</p>
+                    <div className="actions"><Reopen returnId={key} className="text-button" /></div>
                 </div>
             </Stage>
         );
@@ -87,34 +103,12 @@ const Finish = () => {
     return (
         <Stage progress={progress} seed={taxpayer.id} bill={c}>
             <div className="finish">
-                <h1>{correcting ? 'Now, send the correction' : c.balance > 0 ? onlyLateFee(c) ? 'Pay the late fee, then file' : 'Pay first, then file' : 'Now, let\'s file it'}</h1>
+                <h1>{correcting ? 'Now, send the correction' : 'Let\'s file it together'}</h1>
                 <p className="lede">
-                    {correcting ? 'You do this on the income tax portal, as a revised return. The portal shows the last date and any fee for it.' : `Filing happens on the income tax portal, until ${formatDate(rules.belatedDeadline)}.`} My figures are estimates that no tax professional has reviewed, so check them against the portal's before you submit.
+                    {correcting ? 'You do this on the income tax portal, as a revised return. The portal shows the last date and any fee for it.' : `You file on the income tax portal, by ${formatDate(isLate ? rules.belatedDeadline : rules.dueDate)}. I'll go through every tap with you.`} My figures are estimates that no tax professional has reviewed, so check them against the portal's before you submit.
                 </p>
                 <div className="actions"><Link to="/return/check">Change my answers</Link></div>
-                <ol className="steps">
-                    {c.balance > 0 && (
-                        <li>
-                            <h2>Pay {onlyLateFee(c) ? `the ${rupees(c.balance)} late fee` : rupees(c.balance)}</h2>
-                            <p><Explain>{`Your tax is ${rupees(c.taxLiability)}${extra && `, plus ${extra}`}.${c.taxesPaid > 0 ? ` You've already paid ${rupees(c.taxesPaid)}.` : ''} All of this goes to the government, and it's the same wherever you file.`}</Explain></p>
-                            <Link to="/pay-less">See legal ways to pay less</Link>
-                            <p><Explain>{`On the portal, choose e-Pay Tax, then self-assessment tax.${c.lateFee > 0 ? ' The late fee is paid there too, even though it isn\'t tax.' : ''}`}</Explain> When it's done, <Link to="/return/paid?review">add the payment to your return</Link>.</p>
-                        </li>
-                    )}
-                    <li>
-                        <h2>Open your copy</h2>
-                        <p>Keep <Link to="/summary">your tax working</Link> next to you. It has every figure the portal asks for.</p>
-                    </li>
-                    <li>
-                        <h2>File on the portal</h2>
-                        <p>Sign in at <a href={PORTAL} target="_blank" rel="noreferrer">incometax.gov.in</a><Explain>{`, then choose e-File, Income Tax Return, AY ${rules.id} and ITR-1.`}</Explain>{correcting && ' Pick "Revised return" (section 139(5)), and keep the acknowledgement number and date of your first return ready.'}</p>
-                    </li>
-                    <li>
-                        <h2>Tell me when it's in</h2>
-                        <p>I'll save your answers as they are and remind you to verify. You can still change them later.</p>
-                        <button className="button" onClick={() => mark('Filed')}>I've filed it</button>
-                    </li>
-                </ol>
+                <FilingGuide key={key} returnId={key} data={ret.data} c={c} year={rules.id} done={ret.done} isLate={isLate} correcting={correcting} onFiled={() => mark('Filed')} />
                 {!correcting && <details className="where">
                     <summary>Download the return as a file</summary>
                     <div className="file-form">

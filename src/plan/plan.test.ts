@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { reminders, toCalendar } from './calendar';
 import { advise, emptyPlan, monthlyGross, monthsLeft, splitError, typicalSplit, type Plan } from './plan';
 
 const TODAY = '2026-12-23';
@@ -17,6 +18,52 @@ describe('pay split', () => {
         const split = { basic: 40000, hra: 20000, employerPf: 0, gratuity: 0, ownPf: 0 };
         expect(splitError(plan({ payKind: 'monthly', pay: 50000, split }))).toBeTruthy();
         expect(splitError(plan({ payKind: 'monthly', pay: 60000, split }))).toBeUndefined();
+    });
+});
+
+describe('ways to keep tax from building up', () => {
+    const steps = (change: Partial<Plan>) => ask(change).steps.map(s => s.id);
+
+    it('prices a food card in the new regime', () => {
+        // 52,800 off a taxable 23,25,000, in the 25% layer, plus cess.
+        expect(step({ payKind: 'monthly', pay: 200000 }, 'meal')).toMatchObject({ saving: 13728, monthly: 4400 });
+    });
+    it('prices all the steps together, not as a simple sum', () => {
+        const a = ask({ payKind: 'monthly', pay: 112500 });
+        expect(a.steps.reduce((t, s) => t + (s.saving ?? 0), 0)).toBeGreaterThan(a.tax);
+        expect(a.lowestTax).toBe(0);
+    });
+    it('counts rent without HRA under 80GG limits', () => {
+        const split = { basic: 50000, hra: 0, employerPf: 0, gratuity: 0, ownPf: 0 };
+        const base = { payKind: 'monthly', pay: 100000, home: 'rent', city: 'Pune', split } as const;
+        expect(ask({ ...base, rent: 30000 }).other.rent).toBe(60000);
+        expect(ask({ ...base, rent: 8000 }).other.rent).toBe(0);
+        // The two rent claims can't be used together.
+        expect(ask({ ...base, rent: 30000, split: { ...split, hra: 10000 } }).other.rent).toBe(0);
+    });
+    it('takes education loan interest and disability off in the old regime only', () => {
+        const pay = { payKind: 'monthly', pay: 150000 } as const;
+        const before = ask(pay);
+        const after = ask({ ...pay, situations: ['education', 'disabledSelf'], educationInterest: 100000, severeSelf: true });
+        expect(before.both.old.taxableIncome - after.both.old.taxableIncome).toBe(225000);
+        expect(after.both.new.taxLiability).toBe(before.both.new.taxLiability);
+        // Amounts left behind by an unticked choice must not count.
+        expect(ask({ ...pay, educationInterest: 100000, bankInterest: 500000 }).both).toEqual(before.both);
+    });
+    it('suggests Form 121 only when no tax is due, and advance tax only when enough is', () => {
+        const interest = { situations: ['interest' as const], bankInterest: 200000 };
+        expect(steps({ pay: 600000, ...interest })).toContain('form121');
+        const high = steps({ payKind: 'monthly', pay: 200000, ...interest });
+        expect(high).toContain('advance');
+        expect(high).not.toContain('form121');
+    });
+    it('makes a valid calendar without dates that have passed', () => {
+        const dates = reminders(ask({ payKind: 'monthly', pay: 200000 }), '2027-03-20');
+        expect(dates.every(d => d.date >= '2027-03-20')).toBe(true);
+        const ics = toCalendar(dates);
+        expect(ics).toMatch(/^BEGIN:VCALENDAR\r\nVERSION:2\.0\r\n/);
+        expect(ics).toContain('DTSTART;VALUE=DATE:20270701');
+        expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(dates.length);
     });
 });
 

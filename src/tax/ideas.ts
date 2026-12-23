@@ -12,6 +12,8 @@ export interface Idea {
     /** The question to open to act on it. */
     question?: string;
     action?: string;
+    /** Needs something that only the income tax portal shows. */
+    portal?: boolean;
 }
 
 interface Input { data: ReturnData; dob: string; rules: YearRules; filedOn: string; hasJob: boolean }
@@ -67,7 +69,7 @@ export const savingIdeas = ({ data, dob, rules, filedOn, hasJob }: Input): { now
     });
     if (c.tds === 0) now.push({
         id: 'tds', title: 'Look for tax you\'ve already paid', detail: 'Your employer or bank may have cut TDS. Form 26AS on the income tax portal lists it all. It comes off your bill, and any extra comes back to you.',
-        question: 'paid', action: 'Add tax already paid',
+        question: 'paid', action: 'Add tax already paid', portal: true,
     });
     if (late && c.totalPayable > c.taxesPaid && c.interest.s234A + c.interest.s234B > 0) now.push({
         id: 'soon', title: 'Pay and file this month', detail: 'Interest is added for every month, or part of a month, that the tax stays unpaid.',

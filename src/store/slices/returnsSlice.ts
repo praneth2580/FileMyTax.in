@@ -34,6 +34,8 @@ const returnsSlice = createSlice({
             const ret = open(state, payload.key);
             ret.status = 'Draft';
             if (!payload.correcting) ret.filedOn = null;
+            // The filing guide starts again from its first step.
+            ret.done = ret.done.filter(id => !id.startsWith('file-'));
         },
         /** Clears the answers but keeps the list of papers and, for a correction, the first filing date. */
         resetReturn: (state, { payload }: Keyed<object>) => {

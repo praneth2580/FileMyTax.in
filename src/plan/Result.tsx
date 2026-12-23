@@ -1,13 +1,17 @@
 import { useState } from 'react';
-import { Copy } from 'lucide-react';
+import { CalendarPlus, Copy } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { rupees } from '../filing/dates';
+import { formatDate, rupees } from '../filing/dates';
+import { PORTAL } from '../filing/portal';
+import { PortalLink } from '../pages/FilingGuide';
 import { Explain } from '../ui/Explain';
-import { monthsLeft, splitOf, type Advice, type Plan, type Step } from './plan';
+import { PLAN_LIMITS } from '../tax/rules/ay2027_28';
+import { downloadFile } from '../ui/download';
+import { reminders, toCalendar } from './calendar';
+import { monthsLeft, planRules, splitOf, type Advice, type Plan, type Step } from './plan';
 
-const HrMessage = ({ step }: { step: Step }) => {
+const HrMessage = ({ text }: { text: string }) => {
     const [copied, setCopied] = useState(false);
-    const text = `Hi, does our company offer employer contributions to NPS? If so, I'd like ${rupees(step.monthly!)} a month of my current salary to go into my NPS account as the employer's contribution, within the limit of ${Math.round(step.share! * 100)}% of basic pay in the ${step.regime} tax regime. Could you tell me what you need from me and when it can start?`;
     return (
         <details className="where">
             <summary>What to write to HR</summary>
@@ -19,16 +23,29 @@ const HrMessage = ({ step }: { step: Step }) => {
     );
 };
 
+const hrText = (step: Step) => (step.id === 'nps'
+    ? `Hi, does our company offer employer contributions to NPS? If so, I'd like ${rupees(step.monthly!)} a month of my current salary to go into my NPS account as the employer's contribution, within the limit of ${Math.round(step.share! * 100)}% of basic pay in the ${step.regime} tax regime. Could you tell me what you need from me and when it can start?`
+    : `Hi, does our company offer a food card? If so, I'd like up to ${rupees(step.monthly!)} a month of my allowances paid that way. I understand that from April 2026, up to ${rupees(PLAN_LIMITS.meal)} a meal is tax free in both tax regimes. Could you confirm this and tell me when it can start?`);
+
 const Result = ({ plan, advice, today }: { plan: Plan; advice: Advice; today: string }) => {
-    const { both, best, tax, oldClaims, claimsUseless, steps } = advice;
+    const { both, best, tax, lowestTax, other, oldClaims, claimsUseless, steps } = advice;
     const s = splitOf(plan);
     const left = monthsLeft(today);
+    const dates = reminders(advice, today);
     const gap = both.old.taxLiability - both.new.taxLiability;
 
     const words = (step: Step): [title: string, detail: string] => {
         switch (step.id) {
             case 'nps': return ['Ask your employer to pay into NPS for you',
                 `Move ${rupees(step.monthly!)} a month of your salary into NPS as your employer's share, and that part isn't taxed. ${left > 0 && step.thisYear ? `Starting next month still saves about ${rupees(step.thisYear)} by 31 March. ` : ''}Your take-home pay drops, and most of the money stays locked until you're 60, so only do it if you can spare it.`];
+            case 'meal': return ['Ask for a food card',
+                `Many companies can pay up to ${rupees(PLAN_LIMITS.meal)} a meal through a food card, and that part isn't taxed in either regime. This assumes one meal each working day, or ${rupees(step.monthly!)} a month, taken from your allowances. It only helps if you'd spend that on food anyway. ${left > 0 && step.thisYear ? `Starting next month still saves about ${rupees(step.thisYear)} by 31 March.` : ''}`];
+            case 'form121': return ['Stop your bank cutting tax on your interest',
+                'You won\'t owe tax, so give each bank Form 121. It tells them not to cut TDS, and you don\'t have to wait for a refund. It replaced Forms 15G and 15H in April 2026. Only sign it if your tax for the year really will be zero.'];
+            case 'advance': return ['Pay the tax on your interest before 15 March',
+                `Your bank only cuts part of it, which could leave about ${rupees(step.cost!)}. Ask HR to cut it from your salary, or pay it as advance tax. That avoids monthly interest charges.`];
+            case 'shares': return ['Use your tax-free share profit each year',
+                `Profit up to ${rupees(planRules.limits.ltcg112A)} a year is tax free on shares and equity funds you've held for over a year. If you're planning to sell more than that, selling part before 31 March and part after uses two years' limits. That can save up to ${rupees(Math.round(planRules.limits.ltcg112A * 0.125 * 1.04))}. Don't sell just for the tax.`];
             case 'hra': return ['Ask HR to show part of your pay as HRA',
                 `You pay rent, but your salary has no HRA, so none of the rent counts. With ${rupees(step.monthly!)} a month as HRA, the old regime would cost you less.`];
             case 'parents': return ['Paying your parents rent can count',
@@ -43,7 +60,7 @@ const Result = ({ plan, advice, today }: { plan: Plan; advice: Advice; today: st
         }
     };
 
-    const claimNames = [both.old.hraExemption > 0 && 'rent', both.old.house.interest > 0 && 'home loan', both.old.deductions.s80C > 0 && 'PF and savings', both.old.deductions.s80D > 0 && 'health cover', both.old.deductions.s80CCD1B > 0 && 'NPS']
+    const claimNames = [(both.old.hraExemption > 0 || other.rent > 0) && 'rent', other.education > 0 && 'education loan', other.disabled > 0 && 'disability claim', both.old.house.interest > 0 && 'home loan', both.old.deductions.s80C > 0 && 'PF and savings', both.old.deductions.s80D > 0 && 'health cover', both.old.deductions.s80CCD1B > 0 && 'NPS']
         .filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
     return (
@@ -61,12 +78,19 @@ const Result = ({ plan, advice, today }: { plan: Plan; advice: Advice; today: st
                             <h2>{title}</h2>
                             {step.saving && <p className="plan-saving">Saves up to {rupees(step.saving)} in a full year</p>}
                             <p><Explain>{detail}</Explain></p>
-                            {step.id === 'nps' && <HrMessage step={step} />}
+                            {step.id === 'advance' && <p><PortalLink to={PORTAL.pay}>Open the payment page</PortalLink>, enter your PAN and mobile number, then choose <b>Income Tax</b> and <b>Advance Tax (100)</b>. Check the year on the page covers April 2026 to March 2027.</p>}
+                            {(step.id === 'nps' || step.id === 'meal') && <HrMessage text={hrText(step)} />}
                         </li>
                     );
                 })}
             </ol>
-            {steps.filter(x => x.saving).length > 1 && <p>These savings overlap, so they won't add up to the full total.</p>}
+            {steps.filter(x => x.saving).length > 1 && <p><strong>Do all of these and your tax for a full year would be about {rupees(lowestTax)}.</strong> The savings overlap, so they don't simply add up.</p>}
+
+            <section className="plan-why">
+                <h2>Don't get caught by a date</h2>
+                <ul className="plan-dates">{dates.map(d => <li key={d.date}><strong>{formatDate(d.date)}</strong><span>{d.title}</span></li>)}</ul>
+                <button type="button" className="text-button" onClick={() => downloadFile('tax-dates.ics', toCalendar(dates), 'text/calendar')}><CalendarPlus size={20} /> Add these to my calendar</button>
+            </section>
 
             <section className="plan-why">
                 <h2>What about rent, PF and insurance?</h2>
@@ -83,12 +107,12 @@ const Result = ({ plan, advice, today }: { plan: Plan; advice: Advice; today: st
                     {claimsUseless && ' Buying more insurance or tax-saving funds wouldn\'t change that.'}
                 </p>
                 {plan.home === 'parents' && !steps.some(x => x.id === 'parents') && <p>Paying your parents rent wouldn't lower your tax either, so there's no reason to set that up.</p>}
-                {plan.home === 'rent' && s.hra > 0 && both.old.hraExemption === 0 && <p>Your rent doesn't count even there, because it has to be more than a tenth of your basic pay.</p>}
+                {plan.home === 'rent' && s.hra > 0 && both.old.hraExemption === 0 && plan.rent > 0 && <p>Your rent doesn't count even there, because it has to be more than a tenth of your basic pay.</p>}
             </section>
 
             <p className="callout">
-                This is an estimate on salary alone, using published rules that no tax professional has checked here. {plan.split ? '' : 'It also uses a typical pay split, so add your payslip figures for a closer answer. '}
-                Interest, rent or gains you earn would add to it.
+                This is an estimate on the income you entered, using published rules that no tax professional has checked here. {plan.split ? '' : 'It also uses a typical pay split, so add your payslip figures for a closer answer. '}
+                Rent, share profits or other income would add to it.
             </p>
             <div className="actions">
                 <Link className="button" to="/">Done</Link>

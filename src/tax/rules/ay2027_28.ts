@@ -21,5 +21,14 @@ export const ay2027_28: YearRules = {
     superSeniorBornOnOrBefore: '1947-04-01',
 };
 
+/** Limits only the planner uses so far. The education loan deduction has no upper limit. */
+export const PLAN_LIMITS = {
+    disability: 75000,
+    severeDisability: 125000,
+    rentWithoutHra: 60000,
+    /** Tax free per meal on an employer's food card, in both regimes from this year. */
+    meal: 200,
+};
+
 /** Rent up to half of basic pay can count in these cities, and 40% elsewhere. */
 export const HRA_HALF_CITIES = ['Ahmedabad', 'Bengaluru', 'Chennai', 'Delhi', 'Hyderabad', 'Kolkata', 'Mumbai', 'Pune'];

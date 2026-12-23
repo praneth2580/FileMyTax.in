@@ -9,19 +9,28 @@ import type { RootState } from '../store';
 import { savePlan } from '../store/slices/plansSlice';
 import { HRA_HALF_CITIES } from '../tax/rules/ay2027_28';
 import { Explain } from '../ui/Explain';
-import { BigMoney, Choices, Field, MoneyInput, SelectInput, Toggle } from '../ui/fields';
+import { BigMoney, Choices, Field, MoneyInput, SelectInput, Toggle, type Option } from '../ui/fields';
 import Stage from '../ui/Stage';
-import { advise, emptyPlan, monthlyGross, planRules, splitError, splitOf, type Plan, type Split } from './plan';
+import { advise, emptyPlan, monthlyGross, planRules, splitError, splitOf, type Plan, type Situation, type Split } from './plan';
 import Result from './Result';
 import SplitBar from './SplitBar';
 import './Planner.css';
 
-const STEPS = ['pay', 'split', 'home', 'savings', 'result'] as const;
+const STEPS = ['pay', 'split', 'home', 'savings', 'extras', 'result'] as const;
 type StepId = typeof STEPS[number];
+
+const SITUATIONS: Option[] = [
+    ['education', 'I\'m paying off an education loan'],
+    ['interest', 'I earn bank or FD interest'],
+    ['shares', 'I own shares or mutual funds'],
+    ['disabledSelf', 'I have a certified disability'],
+    ['disabledFamily', 'I support a family member with one'],
+];
 
 const Conversation = ({ journey, step }: { journey: NonNullable<ReturnType<typeof useJourney>>; step: StepId }) => {
     const { taxpayer, today, ret } = journey;
-    const plan = useSelector((s: RootState) => s.plans[taxpayer.id]) ?? emptyPlan();
+    // Plans saved by an earlier version may lack newer answers.
+    const plan: Plan = { ...emptyPlan(), ...useSelector((s: RootState) => s.plans[taxpayer.id]) };
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const [editing, setEditing] = useState(plan.split !== null);
@@ -44,7 +53,7 @@ const Conversation = ({ journey, step }: { journey: NonNullable<ReturnType<typeo
         home: !plan.home ? 'Pick the one that fits.'
             : plan.home === 'rent' && !plan.rent ? 'Enter your rent.'
                 : plan.home === 'rent' && !plan.city ? 'Choose your city.' : undefined,
-        savings: undefined, result: undefined,
+        savings: undefined, extras: undefined, result: undefined,
     };
     const submit = (e: FormEvent) => {
         e.preventDefault();
@@ -57,6 +66,7 @@ const Conversation = ({ journey, step }: { journey: NonNullable<ReturnType<typeo
         split: 'Here\'s where your pay goes',
         home: 'Where do you live?',
         savings: 'What do you already pay for?',
+        extras: 'Does any of this fit you?',
         result: tax === 0 ? 'You\'re on track for ₹0 tax' : `You're heading for ${rupees(tax)} in tax`,
     };
     const helps: Record<StepId, string> = {
@@ -64,11 +74,12 @@ const Conversation = ({ journey, step }: { journey: NonNullable<ReturnType<typeo
         split: plan.split ? 'This is one month, from your payslip figures.' : 'This is one month, using the way companies usually split it. Yours may differ.',
         home: 'Rent and home loans are the two biggest things that can lower tax in the old regime.',
         savings: 'Fill in only what you pay in a year. Leave the rest empty, and don\'t worry about tax rules. I\'ll sort out what counts.',
+        extras: 'People often miss these. Pick all that fit, or just continue.',
         result: '',
     };
 
     return (
-        <Stage progress={[...STEPS.map((_, i) => (i < index || step === 'result' ? 1 : 0)), step === 'result' ? 1 : 0]} seed={taxpayer.id} compact
+        <Stage progress={STEPS.map((_, i) => (i < index || step === 'result' ? 1 : 0))} seed={taxpayer.id} compact
             bill={plan.pay > 0 ? { ...advice.both[advice.best], balance: tax } : undefined} label="tax for the year">
             <button type="button" className="text-button back" onClick={() => navigate(index ? `/plan/${STEPS[index - 1]}` : '/')}><ChevronLeft size={20} /> Back</button>
             <form className="question" onSubmit={submit} noValidate>
@@ -145,10 +156,27 @@ const Conversation = ({ journey, step }: { journey: NonNullable<ReturnType<typeo
                     </>
                 )}
 
+                {step === 'extras' && (
+                    <>
+                        <Choices many options={SITUATIONS} chosen={plan.situations} onPick={v => {
+                            const id = v as Situation;
+                            set({ situations: plan.situations.includes(id) ? plan.situations.filter(x => x !== id) : [...plan.situations, id] });
+                        }} />
+                        {(plan.situations.includes('education') || plan.situations.includes('interest')) && (
+                            <div className="field-grid">
+                                {plan.situations.includes('education') && <Field label="Education loan interest you pay in a year" note="Only the interest, not the full EMI"><MoneyInput value={plan.educationInterest} onChange={educationInterest => set({ educationInterest })} /></Field>}
+                                {plan.situations.includes('interest') && <Field label="Bank and FD interest in a year"><MoneyInput value={plan.bankInterest} onChange={bankInterest => set({ bankInterest })} /></Field>}
+                            </div>
+                        )}
+                        {plan.situations.includes('disabledSelf') && <Toggle checked={plan.severeSelf} onChange={severeSelf => set({ severeSelf })}>My certificate says 80% or more</Toggle>}
+                        {plan.situations.includes('disabledFamily') && <Toggle checked={plan.severeFamily} onChange={severeFamily => set({ severeFamily })}>My family member's certificate says 80% or more</Toggle>}
+                    </>
+                )}
+
                 {step === 'result' && <Result plan={plan} advice={advice} today={today} />}
 
                 {tried && errors[step] && <p className="callout stop" role="alert">{errors[step]}</p>}
-                {step !== 'result' && <div className="actions"><button className="button">{step === 'savings' ? 'Show my plan' : 'Continue'}</button></div>}
+                {step !== 'result' && <div className="actions"><button className="button">{step === 'extras' ? 'Show my plan' : 'Continue'}</button></div>}
             </form>
         </Stage>
     );

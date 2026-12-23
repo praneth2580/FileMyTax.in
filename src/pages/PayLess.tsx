@@ -2,8 +2,10 @@ import { Link, Navigate } from 'react-router-dom';
 import { rupees } from '../filing/dates';
 import { useJourney } from '../journey/useJourney';
 import { savingIdeas, type Idea } from '../tax/ideas';
+import { PORTAL } from '../filing/portal';
 import { Explain } from '../ui/Explain';
 import { lateCharges } from '../ui/words';
+import { PortalLink } from './FilingGuide';
 import './PayLess.css';
 
 const PayLess = () => {
@@ -22,6 +24,7 @@ const PayLess = () => {
                     <div>
                         <h3>{i.title}</h3>
                         <p><Explain>{i.detail}</Explain></p>
+                        {i.portal && <p><PortalLink to={PORTAL.signIn}>Sign in to the portal</PortalLink>, then tap <b>e-File</b>, <b>Income Tax Returns</b>, <b>View Form 26AS</b>.</p>}
                         {i.question && <Link className="text-button" to={`/return/${i.question}?review`}>{i.action}</Link>}
                     </div>
                     {i.saving && <p className="idea-saving"><span>could save</span> {rupees(i.saving)}</p>}
@@ -44,7 +47,7 @@ const PayLess = () => {
             {hasJob && (
                 <section className="plan-invite">
                     <h2>Plan this year while there's time</h2>
-                    <p>Tell me your pay, rent and savings, and I'll show you what each part does for your tax. It takes four short questions.</p>
+                    <p>Tell me your pay, rent and savings, and I'll show you what each part does for your tax. It takes five short questions.</p>
                     <Link className="button" to="/plan">Plan this year</Link>
                 </section>
             )}

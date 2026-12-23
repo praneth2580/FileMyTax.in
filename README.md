@@ -33,6 +33,7 @@ A personal assistant rather than a dashboard: no sidebar, one question on screen
 *   `src/ui/Rosette.tsx`: the banknote-style seal that draws itself as chapters are completed.
 *   `src/ui/glossary.ts`: plain meanings. Text wrapped in `<Explain>` links these words by itself.
 *   `src/tax/ideas.ts`: legal ways to pay less, priced by the tax engine.
+*   `src/filing/portal.ts`: direct links to the income tax portal and the figures to match there. The steps are in `src/pages/FilingGuide.tsx`.
 *   `src/plan/`: the guided planner for the current year, from pay split to advice. Its rules are in `src/tax/rules/ay2027_28.ts`.
 *   `src/pages/`: home, meeting a new person, filing and tracking, tax working, papers, people, and your data.
 

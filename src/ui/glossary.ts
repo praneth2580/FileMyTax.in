@@ -67,6 +67,11 @@ export const GLOSSARY: Meaning[] = [
     { names: ['80TTA'], means: 'Makes up to ₹10,000 of savings account interest tax free if you\'re under 60. Old regime only.' },
     { names: ['80TTB'], means: 'Makes up to ₹50,000 of bank interest tax free if you\'re 60 or older. Old regime only.' },
     { names: ['Home loan principal'], means: 'The part of your EMI that pays back the loan itself. The rest is interest.' },
+    { names: ['Form 121'], means: 'A form you give your bank to say you won\'t owe any tax this year, so it shouldn\'t cut TDS from your interest. It replaced Forms 15G and 15H.' },
+    { names: ['Food card'], means: 'A prepaid card from your employer for food. Up to a limit per meal, that money isn\'t taxed.' },
+    { names: ['FD'], full: 'Fixed deposit', means: 'Money you lock in a bank for a set time to earn interest.' },
+    { names: ['EMI'], full: 'Equated monthly instalment', means: 'The fixed amount you pay on a loan each month. Part is interest and part pays back the loan.' },
+    { names: ['Certified disability'], means: 'A disability of 40% or more, with a certificate from a government hospital or medical board. It can lower tax in the old regime.' },
     // Other income
     { names: ['Dividends', 'Dividend'], means: 'A share of profit that a company or mutual fund pays you.' },
     { names: ['Family pension'], means: 'A pension paid to the family after an employee has died.' },

@@ -1,6 +1,6 @@
 import { emptyReturnData, type Regime, type ReturnData } from '../filing/model';
-import { compute, isPensioner, type Computation } from '../tax/compute';
-import { ay2027_28 as rules, HRA_HALF_CITIES } from '../tax/rules/ay2027_28';
+import { ageBand, compute, isPensioner, type Computation } from '../tax/compute';
+import { ay2027_28 as rules, HRA_HALF_CITIES, PLAN_LIMITS } from '../tax/rules/ay2027_28';
 
 export { rules as planRules };
 
@@ -24,11 +24,20 @@ export interface Plan {
     parentsHealth: number;
     parentsSenior: boolean;
     ownNps: number;
+    /** Which of SITUATIONS apply. */
+    situations: Situation[];
+    educationInterest: number;
+    bankInterest: number;
+    severeSelf: boolean;
+    severeFamily: boolean;
 }
+
+export type Situation = 'education' | 'disabledSelf' | 'disabledFamily' | 'interest' | 'shares';
 
 export const emptyPlan = (): Plan => ({
     payKind: 'ctc', pay: 0, split: null, home: '', rent: 0, city: '', loanInterest: 0, loanPrincipal: 0,
     invested: 0, health: 0, parentsHealth: 0, parentsSenior: false, ownNps: 0,
+    situations: [], educationInterest: 0, bankInterest: 0, severeSelf: false, severeFamily: false,
 });
 
 /** A common way to split pay: half is basic, 40% of that is HRA, 12% PF from each side, 4.81% gratuity. */
@@ -70,6 +79,7 @@ export const toReturn = (p: Plan, employerCategory = 'OTH'): ReturnData => {
     const savings = s.ownPf * 12 + p.invested + (p.home === 'own' ? p.loanPrincipal : 0);
     d.deductions.investments = [{ description: '', reference: '', amount: savings }];
     d.deductions.ownNps = p.ownNps;
+    if (p.situations.includes('interest')) d.other.depositInterest = p.bankInterest;
     d.deductions.parentsSenior = p.parentsSenior;
     d.deductions.insurance = [
         { who: 'self', insurer: '', policyNo: '', amount: p.health }, { who: 'parents', insurer: '', policyNo: '', amount: p.parentsHealth },
@@ -77,8 +87,23 @@ export const toReturn = (p: Plan, employerCategory = 'OTH'): ReturnData => {
     return d;
 };
 
+/** Old regime claims that the return itself doesn't cover yet. */
+export const otherClaims = (p: Plan, d: ReturnData, dob: string) => {
+    const has = (s: Situation) => p.situations.includes(s);
+    const disability = (applies: boolean, severe: boolean) => (applies ? severe ? PLAN_LIMITS.severeDisability : PLAN_LIMITS.disability : 0);
+    const education = has('education') ? p.educationInterest : 0;
+    const disabled = disability(has('disabledSelf'), p.severeSelf) + disability(has('disabledFamily'), p.severeFamily);
+    let rent = 0;
+    if (d.salary.rentPaid > 0 && d.salary.hraReceived === 0) {
+        // 80GG: rent above a tenth of income, up to a quarter of income or 5,000 a month.
+        const income = compute(d, dob, 'old', rules, rules.dueDate, education + disabled).taxableIncome;
+        rent = Math.round(Math.max(0, Math.min(PLAN_LIMITS.rentWithoutHra, income * 0.25, d.salary.rentPaid - income * 0.1)));
+    }
+    return { education, disabled, rent, total: education + disabled + rent };
+};
+
 export interface Step {
-    id: 'nps' | 'hra' | 'parents' | 'claims' | 'tell' | 'ontime';
+    id: 'meal' | 'form121' | 'advance' | 'shares' | 'nps' | 'hra' | 'parents' | 'claims' | 'tell' | 'ontime';
     /** Rupees of tax over a full year. */
     saving?: number;
     /** Rupees that would have to be put aside to get there. */
@@ -96,6 +121,9 @@ export interface Advice {
     both: Record<Regime, Computation>;
     best: Regime;
     tax: number;
+    /** The tax if every step with a saving is taken. */
+    lowestTax: number;
+    other: ReturnType<typeof otherClaims>;
     /** What the old regime takes off for rent, home loan, PF and the rest. */
     oldClaims: number;
     /** Even full 80C, health cover and NPS can't make the old regime cheaper. */
@@ -113,7 +141,7 @@ export const monthsLeft = (today: string) => {
 
 export const advise = (p: Plan, dob: string, today: string, employerCategory?: string): Advice => {
     const base = toReturn(p, employerCategory);
-    const run = (d: ReturnData, regime: Regime) => compute(d, dob, regime, rules, rules.dueDate);
+    const run = (d: ReturnData, regime: Regime) => compute(d, dob, regime, rules, rules.dueDate, regime === 'old' ? otherClaims(p, d, dob).total : 0);
     const lowest = (d: ReturnData) => Math.min(run(d, 'new').taxLiability, run(d, 'old').taxLiability);
     const edit = (change: (d: ReturnData) => void) => { const d = structuredClone(base); change(d); return d; };
 
@@ -125,6 +153,8 @@ export const advise = (p: Plan, dob: string, today: string, employerCategory?: s
     const s = splitOf(p);
     const steps: Step[] = [];
     let claimsUseless = false;
+    /** Every worthwhile change made to one return, to price them together. */
+    const together = structuredClone(base);
 
     if (tax > 0) {
         // Employer PF and NPS together are only tax free up to 7.5 lakh a year.
@@ -137,37 +167,70 @@ export const advise = (p: Plan, dob: string, today: string, employerCategory?: s
             const amount = Math.min(Math.round(s.basic * 12 * share), room);
             return { regime, share, amount, saving: tax - run(withNps(amount), regime).taxLiability };
         }).sort((a, b) => b.saving - a.saving);
-        if (nps.saving > 0) steps.push({
-            id: 'nps', saving: nps.saving, monthly: Math.round(nps.amount / 12), regime: nps.regime, share: nps.share,
-            thisYear: tax - lowest(withNps(Math.round(nps.amount * monthsLeft(today) / 12))),
-        });
+        if (nps.saving > 0) {
+            together.salary.employerNps = nps.amount;
+            steps.push({
+                id: 'nps', saving: nps.saving, monthly: Math.round(nps.amount / 12), regime: nps.regime, share: nps.share,
+                thisYear: tax - lowest(withNps(Math.round(nps.amount * monthsLeft(today) / 12))),
+            });
+        }
+
+        // One meal a working day, paid out of allowances rather than on top of them.
+        const meal = Math.min(PLAN_LIMITS.meal * 22, Math.max(0, monthlyGross(p) - s.basic - s.hra));
+        const withMeals = (months: number) => tax - lowest(edit(d => { d.salary.salary -= meal * months; }));
+        if (withMeals(12) > 0) {
+            together.salary.salary -= meal * 12;
+            steps.push({ id: 'meal', saving: withMeals(12), monthly: meal, thisYear: withMeals(monthsLeft(today)) });
+        }
 
         const hra = Math.min(Math.round(s.basic * (base.salary.metro ? 0.5 : 0.4)), monthlyGross(p) - s.basic);
         if (p.home === 'rent' && s.hra === 0 && hra > 0) {
             const saving = tax - lowest(edit(d => { d.salary.hraReceived = hra * 12; }));
-            if (saving > 0) steps.push({ id: 'hra', saving, monthly: hra });
+            if (saving > 0) {
+                together.salary.hraReceived = hra * 12;
+                steps.push({ id: 'hra', saving, monthly: hra });
+            }
         }
         if (p.home === 'parents' && s.hra > 0) {
             const rent = s.hra + Math.round(s.basic * 0.1);
             const saving = tax - lowest(edit(d => { d.salary.rentPaid = rent * 12; }));
-            if (saving > 0) steps.push({ id: 'parents', saving, monthly: rent });
+            if (saving > 0) {
+                together.salary.rentPaid = rent * 12;
+                steps.push({ id: 'parents', saving, monthly: rent });
+            }
         }
 
         const used = both.old.deductions;
         const cost = Math.max(0, limits.section80C - base.deductions.investments[0].amount)
             + Math.max(0, limits.section80CCD1B - p.ownNps) + Math.max(0, limits.section80D - p.health);
-        const saving = tax - lowest(edit(d => {
+        const fill = (d: ReturnData) => {
             d.deductions.investments[0].amount = Math.max(d.deductions.investments[0].amount, limits.section80C);
             d.deductions.ownNps = Math.max(p.ownNps, limits.section80CCD1B);
             d.deductions.insurance[0].amount = Math.max(p.health, limits.section80D);
-        }));
-        if (saving > 0) steps.push({ id: 'claims', saving, cost });
-        else claimsUseless = used.s80C + used.s80D + used.s80CCD1B < limits.section80C + limits.section80CCD1B + limits.section80D;
+        };
+        const saving = tax - lowest(edit(fill));
+        if (saving > 0) {
+            fill(together);
+            steps.push({ id: 'claims', saving, cost });
+        } else claimsUseless = used.s80C + used.s80D + used.s80CCD1B < limits.section80C + limits.section80CCD1B + limits.section80D;
         steps.sort((a, b) => (b.saving ?? 0) - (a.saving ?? 0));
     }
     if (best === 'old') steps.unshift({ id: 'tell' });
+
+    const interest = base.other.depositInterest;
+    if (interest > 0) {
+        // Banks usually cut 10%; the rest is left for the person to pay during the year.
+        const due = tax - lowest(edit(d => { d.other.depositInterest = 0; })) - interest * 0.1;
+        const regular = ageBand(dob, rules) === 'regular';
+        // Under 60, the declaration has also needed the interest itself to be within the basic exemption.
+        if (tax === 0) {
+            if (!regular || interest <= rules.new.slabs.regular[0][0]) steps.push({ id: 'form121' });
+        } else if (due >= rules.advanceTaxThreshold && regular) steps.push({ id: 'advance', cost: Math.round(due) });
+    }
+    if (p.situations.includes('shares')) steps.push({ id: 'shares' });
     steps.push({ id: 'ontime' });
 
     const oldClaims = both.old.hraExemption + both.old.totalDeductions + both.old.house.interest;
-    return { both, best, tax, oldClaims, claimsUseless, steps };
+    const lowestTax = Math.min(tax, lowest(together));
+    return { both, best, tax, lowestTax, other: otherClaims(p, base, dob), oldClaims, claimsUseless, steps };
 };
