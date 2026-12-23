@@ -23,6 +23,7 @@ export const useActiveReturn = () => {
     const filedOn = ret.filedOn ?? today;
     // The old regime can't be chosen after the due date.
     const isLate = filedOn > rules.dueDate;
+    const correcting = ret.status === 'Draft' && ret.filedOn !== null;
     const regime: Regime = isLate ? 'new' : ret.data.regime;
     const dob = taxpayer?.dob ?? '';
 
@@ -38,5 +39,5 @@ export const useActiveReturn = () => {
 
     const update = (data: ReturnData) => dispatch(updateReturn({ key, data, now: new Date().toISOString() }));
 
-    return { taxpayer, rules, returnId: key, ret, started: Boolean(saved?.updatedAt), today, filedOn, isLate, regime, both, computation: both[regime], issues, update };
+    return { taxpayer, rules, returnId: key, ret, started: Boolean(saved?.updatedAt), today, filedOn, isLate, correcting, regime, both, computation: both[regime], issues, update };
 };

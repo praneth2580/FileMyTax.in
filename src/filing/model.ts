@@ -65,7 +65,7 @@ export interface TaxReturn {
     /** Ids of the questions the user has answered or passed. */
     done: string[];
     status: FilingStatus;
-    /** Set once the user marks the return as filed; freezes date-based fees. */
+    /** Set once the user marks the return as filed; freezes date-based fees. A draft that has it is a correction. */
     filedOn: string | null;
     updatedAt: string | null;
     documents: DocFile[];

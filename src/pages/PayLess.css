@@ -2,6 +2,12 @@
     list-style: none;
 }
 
+.plan-invite {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+}
+
 .ideas > li {
     display: flex;
     justify-content: space-between;

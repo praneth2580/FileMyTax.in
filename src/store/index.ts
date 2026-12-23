@@ -1,10 +1,11 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
+import plans from './slices/plansSlice';
 import returns from './slices/returnsSlice';
 import settings from './slices/settingsSlice';
 import taxpayers from './slices/taxpayersSlice';
 import { loadState, saveState } from './storage';
 
-const reducer = combineReducers({ taxpayers, returns, settings });
+const reducer = combineReducers({ taxpayers, returns, settings, plans });
 export type RootState = ReturnType<typeof reducer>;
 
 export const createStore = () => {

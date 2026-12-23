@@ -9,9 +9,10 @@ import { buildItr1, type PrivateDetails } from '../itr/itr1';
 import { useJourney } from '../journey/useJourney';
 import { setStatus } from '../store/slices/returnsSlice';
 import { Field, SelectInput, TextInput } from '../ui/fields';
+import { Reopen } from '../ui/Reopen';
 import Stage from '../ui/Stage';
 import { Explain } from '../ui/Explain';
-import { lateCharges } from '../ui/words';
+import { lateCharges, onlyLateFee } from '../ui/words';
 import { downloadJson } from '../ui/download';
 import './Finish.css';
 
@@ -27,18 +28,18 @@ const Finish = () => {
     const [tried, setTried] = useState(false);
     if (!journey) return <Navigate to="/" replace />;
 
-    const { taxpayer, name, ret, returnId: key, rules, issues, computation: c, today, filedOn, progress } = journey;
-    const mark = (status: FilingStatus) => dispatch(setStatus({ key, status, today }));
+    const { taxpayer, name, ret, returnId: key, rules, issues, computation: c, today, filedOn, progress, correcting } = journey;
+    const mark = (status: Exclude<FilingStatus, 'Draft'>) => dispatch(setStatus({ key, status, today }));
     const draft = ret.status === 'Draft';
     const extra = lateCharges(c);
 
     if (draft && issues.length > 0) return <Navigate to="/return" replace />;
-    if (draft && today > rules.belatedDeadline) return <Navigate to="/" replace />;
+    if (draft && !correcting && today > rules.belatedDeadline) return <Navigate to="/" replace />;
 
     if (!draft) {
-        const stages: [FilingStatus, string][] = [
+        const stages: [Exclude<FilingStatus, 'Draft'>, string][] = [
             ['Filed', 'I filed it'], ['Verified', 'I verified it'], ['Processed', 'The department processed it'],
-            ...(c.balance < 0 ? [['Refund Issued', 'My refund arrived'] as [FilingStatus, string]] : []),
+            ...(c.balance < 0 ? [['Refund Issued', 'My refund arrived'] as [Exclude<FilingStatus, 'Draft'>, string]] : []),
         ];
         const at = stages.findIndex(([s]) => s === ret.status);
         const words: Record<string, [string, string]> = {
@@ -48,10 +49,11 @@ const Finish = () => {
             'Refund Issued': [`That's a wrap, ${name}`, 'Your refund is in and your return is complete. See you next year.'],
         };
         return (
-            <Stage progress={[1, 1, 1, 1, 1, 1]} seed={taxpayer.id} balance={c.balance}>
+            <Stage progress={[1, 1, 1, 1, 1, 1]} seed={taxpayer.id} bill={c}>
                 <div className="finish">
                     <h1>{words[ret.status][0]}</h1>
                     <p className="lede"><Explain>{words[ret.status][1]}</Explain></p>
+                    <div className="actions"><Reopen returnId={key} /></div>
                     <ol className="track">
                         {stages.map(([status, label], i) => (
                             <li key={status}>
@@ -62,7 +64,6 @@ const Finish = () => {
                         ))}
                     </ol>
                     <p>I can't see the portal, so tap each step when it happens.</p>
-                    <div className="actions"><button className="text-button" onClick={() => mark('Draft')}>I need to change something</button></div>
                 </div>
             </Stage>
         );
@@ -84,19 +85,20 @@ const Finish = () => {
     };
 
     return (
-        <Stage progress={progress} seed={taxpayer.id} balance={c.balance}>
+        <Stage progress={progress} seed={taxpayer.id} bill={c}>
             <div className="finish">
-                <h1>{c.balance > 0 ? 'Pay first, then file' : 'Now, let\'s file it'}</h1>
+                <h1>{correcting ? 'Now, send the correction' : c.balance > 0 ? onlyLateFee(c) ? 'Pay the late fee, then file' : 'Pay first, then file' : 'Now, let\'s file it'}</h1>
                 <p className="lede">
-                    Filing happens on the income tax portal, until {formatDate(rules.belatedDeadline)}. My figures are estimates that no tax professional has reviewed, so check them against the portal's before you submit.
+                    {correcting ? 'You do this on the income tax portal, as a revised return. The portal shows the last date and any fee for it.' : `Filing happens on the income tax portal, until ${formatDate(rules.belatedDeadline)}.`} My figures are estimates that no tax professional has reviewed, so check them against the portal's before you submit.
                 </p>
+                <div className="actions"><Link to="/return/check">Change my answers</Link></div>
                 <ol className="steps">
                     {c.balance > 0 && (
                         <li>
-                            <h2>Pay {rupees(c.balance)}</h2>
+                            <h2>Pay {onlyLateFee(c) ? `the ${rupees(c.balance)} late fee` : rupees(c.balance)}</h2>
                             <p><Explain>{`Your tax is ${rupees(c.taxLiability)}${extra && `, plus ${extra}`}.${c.taxesPaid > 0 ? ` You've already paid ${rupees(c.taxesPaid)}.` : ''} All of this goes to the government, and it's the same wherever you file.`}</Explain></p>
                             <Link to="/pay-less">See legal ways to pay less</Link>
-                            <p><Explain>On the portal, choose e-Pay Tax, then self-assessment tax.</Explain> When it's done, <Link to="/return/paid?review">add the payment to your return</Link>.</p>
+                            <p><Explain>{`On the portal, choose e-Pay Tax, then self-assessment tax.${c.lateFee > 0 ? ' The late fee is paid there too, even though it isn\'t tax.' : ''}`}</Explain> When it's done, <Link to="/return/paid?review">add the payment to your return</Link>.</p>
                         </li>
                     )}
                     <li>
@@ -105,15 +107,15 @@ const Finish = () => {
                     </li>
                     <li>
                         <h2>File on the portal</h2>
-                        <p>Sign in at <a href={PORTAL} target="_blank" rel="noreferrer">incometax.gov.in</a><Explain>{`, then choose e-File, Income Tax Return, AY ${rules.id} and ITR-1.`}</Explain></p>
+                        <p>Sign in at <a href={PORTAL} target="_blank" rel="noreferrer">incometax.gov.in</a><Explain>{`, then choose e-File, Income Tax Return, AY ${rules.id} and ITR-1.`}</Explain>{correcting && ' Pick "Revised return" (section 139(5)), and keep the acknowledgement number and date of your first return ready.'}</p>
                     </li>
                     <li>
                         <h2>Tell me when it's in</h2>
-                        <p>I'll lock your answers and remind you to verify.</p>
+                        <p>I'll save your answers as they are and remind you to verify. You can still change them later.</p>
                         <button className="button" onClick={() => mark('Filed')}>I've filed it</button>
                     </li>
                 </ol>
-                <details className="where">
+                {!correcting && <details className="where">
                     <summary>Download the return as a file</summary>
                     <div className="file-form">
                         <p>
@@ -130,7 +132,7 @@ const Finish = () => {
                         <button className="button" onClick={save} disabled={c.balance > 0}><Download size={20} /> {SOFTWARE_ID ? 'Download return' : 'Download draft'}</button>
                         {c.balance > 0 && <p>You can download it once the tax is paid and added.</p>}
                     </div>
-                </details>
+                </details>}
             </div>
         </Stage>
     );

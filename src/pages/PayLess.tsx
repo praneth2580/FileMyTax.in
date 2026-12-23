@@ -41,6 +41,13 @@ const PayLess = () => {
                 </p>
             </div>
             {draft && <section><h2>Check on this return</h2>{list(now)}</section>}
+            {hasJob && (
+                <section className="plan-invite">
+                    <h2>Plan this year while there's time</h2>
+                    <p>Tell me your pay, rent and savings, and I'll show you what each part does for your tax. It takes four short questions.</p>
+                    <Link className="button" to="/plan">Plan this year</Link>
+                </section>
+            )}
             <section><h2>For next year</h2>{list(next)}</section>
             <p className="callout">Only claim what really happened and what you can prove. Made-up rent, donations or investments can bring a penalty much bigger than the tax you'd save.</p>
         </div>

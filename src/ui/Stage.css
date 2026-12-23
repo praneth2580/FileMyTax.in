@@ -40,6 +40,15 @@
 
 .seal-label {
     max-width: 11ch;
+    text-wrap: balance;
+}
+
+.seal-note {
+    max-width: 14ch;
+    text-wrap: balance;
+    margin-top: 0.4rem;
+    color: var(--slate);
+    font-size: 0.9375rem;
 }
 
 .refund .seal-amount {
@@ -60,7 +69,16 @@
         top: 0;
         order: -1;
         justify-self: center;
-        width: min(62vw, 18rem);
+        width: min(74vw, 20rem);
+    }
+
+    .seal-figure {
+        font-size: 1rem;
+    }
+
+    .seal-note {
+        margin-top: 0.15rem;
+        font-size: 0.875rem;
     }
 
     .stage.compact .seal {
@@ -76,13 +94,21 @@
 
     .compact .seal-figure {
         position: static;
-        flex-direction: row;
+        flex-flow: row wrap;
         align-items: baseline;
-        gap: 0.4rem;
+        justify-content: flex-start;
+        gap: 0 0.4rem;
+        text-align: left;
     }
 
     .compact .seal-label {
         max-width: none;
+    }
+
+    .compact .seal-note {
+        flex-basis: 100%;
+        max-width: none;
+        margin-top: 0;
     }
 
     .compact .seal-amount {

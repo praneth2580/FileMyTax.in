@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { rupees } from '../filing/dates';
 import { CHAPTERS } from '../filing/validation';
 import { Toggle } from '../ui/fields';
+import { StartOver } from '../ui/Reopen';
 import { questionFor } from './questions';
 import type { Ctx, Question } from './types';
 
@@ -47,7 +48,8 @@ const Check = ({ ctx, questions, heading }: { ctx: Ctx; questions: Question[]; h
                 I declare that this is correct and complete to the best of my knowledge and belief
             </Toggle>
             <div className="actions">
-                <button type="button" className="button" disabled={issues.length > 0} onClick={() => navigate('/finish')}>Get ready to file</button>
+                <button type="button" className="button" disabled={issues.length > 0} onClick={() => navigate('/finish')}>{ctx.correcting ? 'Get ready to correct it' : 'Get ready to file'}</button>
+                <StartOver returnId={ctx.returnId} />
             </div>
         </div>
     );

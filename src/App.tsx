@@ -9,6 +9,7 @@ import People from './pages/People';
 import Summary from './pages/Summary';
 import Words from './pages/Words';
 import YourData from './pages/YourData';
+import Planner from './plan/Planner';
 import Shell from './ui/Shell';
 
 const App = () => (
@@ -21,6 +22,7 @@ const App = () => (
         <Route path="finish" element={<Finish />} />
         <Route path="summary" element={<Summary />} />
         <Route path="pay-less" element={<PayLess />} />
+        <Route path="plan/:step?" element={<Planner />} />
         <Route path="words" element={<Words />} />
         <Route path="papers" element={<Papers />} />
         <Route path="people" element={<People />} />

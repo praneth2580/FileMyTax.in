@@ -21,3 +21,6 @@ export const lateCharges = (c: Pick<Computation, 'lateFee' | 'interest'>) => {
         interest > 0 && `${rupees(interest)} interest for paying tax late`,
     ].filter(Boolean).join(' and ');
 };
+
+/** True when the tax is settled and only the late filing fee is left to pay. */
+export const onlyLateFee = (c: Pick<Computation, 'lateFee' | 'balance'>) => c.balance > 0 && c.balance <= c.lateFee;

@@ -24,10 +24,21 @@ const returnsSlice = createSlice({
             const { done } = open(state, payload.key);
             if (!done.includes(payload.question)) done.push(payload.question);
         },
-        setStatus: (state, { payload }: Keyed<{ status: FilingStatus; today: string }>) => {
+        setStatus: (state, { payload }: Keyed<{ status: Exclude<FilingStatus, 'Draft'>; today: string }>) => {
             const ret = open(state, payload.key);
             ret.status = payload.status;
-            ret.filedOn = payload.status === 'Draft' ? null : ret.filedOn ?? payload.today;
+            ret.filedOn ??= payload.today;
+        },
+        /** Unlocks a filed return. A correction keeps the first filing date, so it isn't charged as if it were filed today. */
+        reopenReturn: (state, { payload }: Keyed<{ correcting: boolean }>) => {
+            const ret = open(state, payload.key);
+            ret.status = 'Draft';
+            if (!payload.correcting) ret.filedOn = null;
+        },
+        /** Clears the answers but keeps the list of papers and, for a correction, the first filing date. */
+        resetReturn: (state, { payload }: Keyed<object>) => {
+            const { documents, filedOn } = open(state, payload.key);
+            state[payload.key] = { ...emptyReturn(), documents, filedOn };
         },
         addDocuments: (state, { payload }: Keyed<{ files: DocFile[] }>) => { open(state, payload.key).documents.push(...payload.files); },
         removeDocument: (state, { payload }: Keyed<{ id: string }>) => {
@@ -44,5 +55,5 @@ const returnsSlice = createSlice({
     },
 });
 
-export const { updateReturn, markDone, setStatus, addDocuments, removeDocument } = returnsSlice.actions;
+export const { updateReturn, markDone, setStatus, reopenReturn, resetReturn, addDocuments, removeDocument } = returnsSlice.actions;
 export default returnsSlice.reducer;

@@ -78,7 +78,7 @@ const Conversation = ({ journey, id }: { journey: NonNullable<ReturnType<typeof 
                     );
                 })}
             </nav>
-            <Stage progress={progress} seed={taxpayer.id} balance={computation.balance} partial={progress[3] < 1} compact>
+            <Stage progress={progress} seed={taxpayer.id} bill={computation} partial={progress[3] < 1} compact>
                 <button type="button" className="text-button back" onClick={() => navigate(reviewing ? '/return/check' : back)}>
                     <ChevronLeft size={20} /> {reviewing ? 'Back to your answers' : 'Back'}
                 </button>

@@ -17,6 +17,7 @@ export const loadState = (): RootState | undefined => {
             ret.done ??= [];
             ret.data.topics ??= [];
         }
+        state.plans ??= {};
         return state;
     } catch {
         return undefined;
