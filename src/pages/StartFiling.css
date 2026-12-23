@@ -424,3 +424,23 @@ details[open] .accordion-header::before {
         justify-content: space-between;
     }
 }
+button.progress-step {
+    background: none;
+    border: none;
+    padding: 0;
+}
+
+button.progress-step:disabled {
+    cursor: default;
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.exclusions {
+    margin: -1rem 0 1rem 1.25rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+}

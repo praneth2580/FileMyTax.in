@@ -1,256 +1,198 @@
 import { useState } from 'react';
-import { useAppContext, type Taxpayer } from '../context/AppContext';
-import { UserPlus, Edit2, Trash2, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Edit2, Trash2, UserPlus } from 'lucide-react';
+import { useDispatch, useSelector } from 'react-redux';
+import { useSearchParams } from 'react-router-dom';
+import { Field, SelectInput, TextInput } from '../components/fields';
+import { fullName, maskPan, recommendForm, type IncomeSource, type Taxpayer } from '../filing/model';
+import { validateTaxpayer } from '../filing/validation';
+import type { RootState } from '../store';
+import { returnKey } from '../store/slices/returnsSlice';
+import { deleteTaxpayer, saveTaxpayer, setActiveTaxpayer } from '../store/slices/taxpayersSlice';
+import { getRules } from '../tax/rules';
 import './MyTaxpayers.css';
 
-const MyTaxpayers = () => {
-  const { assessmentYear, taxpayers, activeTaxpayerId, setActiveTaxpayerId, addTaxpayer, deleteTaxpayer } = useAppContext();
-  const [isAdding, setIsAdding] = useState(false);
-  const [step, setStep] = useState(1);
-  const [newTaxpayer, setNewTaxpayer] = useState<Partial<Taxpayer>>({
-    itrType: 'ITR-1',
-    filingStatus: 'Draft'
-  });
+const SOURCES: [IncomeSource, string, string][] = [
+    ['salary', 'Salary / Pension', 'Income from an employer or a pension'],
+    ['other', 'Interest & Dividends', 'Bank interest, dividends, family pension'],
+    ['smallLtcg', 'Small long-term share gains', 'Listed shares or equity funds, up to ₹1.25 lakh'],
+    ['houses', 'More than one house', 'Two or more house properties'],
+    ['capitalGains', 'Other Capital Gains', 'Short-term gains, property, gold, or larger gains'],
+    ['presumptive', 'Small business or freelance', 'Presumptive income under 44AD, 44ADA or 44AE'],
+    ['business', 'Business with full accounts', 'Regular books, or F&O and intraday trading'],
+];
 
-  const handleDelete = (id: string, name: string) => {
-    const confirmationWord = window.prompt(`Type DELETE to confirm removing ${name}`);
-    if (confirmationWord === 'DELETE') {
-      deleteTaxpayer(id);
-      if (activeTaxpayerId === id && taxpayers.length > 1) {
-        const another = taxpayers.find(t => t.id !== id);
-        if (another) setActiveTaxpayerId(another.id);
-      }
-    }
-  };
+type Draft = Omit<Taxpayer, 'id'>;
+const BLANK: Draft = { firstName: '', middleName: '', lastName: '', pan: '', dob: '', residentialStatus: 'RES', sources: ['salary', 'other'] };
 
-  const handleNextStep = () => {
-    if (step === 1 && newTaxpayer.pan && newTaxpayer.name) {
-      setStep(2);
-    } else {
-      alert("Please fill mandatory fields (PAN and Name)");
-    }
-  };
+const TaxpayerForm = ({ existing, others, onDone }: { existing?: Taxpayer; others: Taxpayer[]; onDone: () => void }) => {
+    const dispatch = useDispatch();
+    const rules = getRules(useSelector((s: RootState) => s.settings.assessmentYear));
+    const [draft, setDraft] = useState<Draft>(existing ?? BLANK);
+    const [step, setStep] = useState(1);
+    const [showErrors, setShowErrors] = useState(false);
 
-  const handleSaveTaxpayer = () => {
-    const tp: Taxpayer = {
-      id: Math.random().toString(36).substring(7),
-      name: newTaxpayer.name!,
-      pan: newTaxpayer.pan!,
-      itrType: newTaxpayer.itrType || 'ITR-1',
-      filingStatus: 'Draft'
+    const { sources: sourceError, ...identityErrors } = validateTaxpayer(draft, others, rules);
+    const errors: Record<string, string> = showErrors ? identityErrors : {};
+    const set = (change: Partial<Draft>) => setDraft({ ...draft, ...change });
+    const form = recommendForm(draft);
+
+    const next = () => {
+        const ok = Object.keys(identityErrors).length === 0;
+        setShowErrors(!ok);
+        if (ok) setStep(2);
     };
-    addTaxpayer(tp);
-    setActiveTaxpayerId(tp.id);
-    setIsAdding(false);
-    setStep(1);
-    setNewTaxpayer({ itrType: 'ITR-1', filingStatus: 'Draft' });
-  };
+    const save = () => {
+        const clean = { ...draft, firstName: draft.firstName.trim(), middleName: draft.middleName.trim(), lastName: draft.lastName.trim() };
+        dispatch(saveTaxpayer({ ...clean, id: existing?.id ?? crypto.randomUUID() }));
+        onDone();
+    };
+    const toggle = (source: IncomeSource) => set({
+        sources: draft.sources.includes(source) ? draft.sources.filter(s => s !== source) : [...draft.sources, source],
+    });
 
-  return (
-    <div className="taxpayer-container">
-      <div className="taxpayer-header">
-        <div>
-          <h2>My Taxpayers</h2>
-          <p className="text-muted">Manage individuals and families under one account.</p>
-        </div>
-        {!isAdding && (
-          <button className="btn btn-primary" onClick={() => setIsAdding(true)}>
-            <UserPlus size={18} /> Add Taxpayer
-          </button>
-        )}
-      </div>
-
-      {isAdding ? (
+    return (
         <div className="card add-flow-card">
-          <div className="card-header pb-0">
-            <h3>{step === 1 ? 'Step 1: Identity Details' : 'Step 2: Income Type Selection'}</h3>
-            <div className="step-indicator">
-              <span className={`step-dot ${step >= 1 ? 'active' : ''}`}></span>
-              <span className="step-line"></span>
-              <span className={`step-dot ${step >= 2 ? 'active' : ''}`}></span>
+            <div className="card-header pb-0">
+                <h3>{step === 1 ? 'Step 1: Identity Details' : 'Step 2: Income Types'}</h3>
+                <div className="step-indicator">
+                    <span className="step-dot active"></span>
+                    <span className="step-line"></span>
+                    <span className={`step-dot ${step === 2 ? 'active' : ''}`}></span>
+                </div>
             </div>
-          </div>
-          <div className="add-flow-content">
-            {step === 1 && (
-              <div className="grid-2-col">
-                <div className="form-group">
-                  <label>PAN Number *</label>
-                  <input
-                    type="text"
-                    placeholder="ABCDE1234F"
-                    value={newTaxpayer.pan || ''}
-                    onChange={(e) => setNewTaxpayer({ ...newTaxpayer, pan: e.target.value.toUpperCase() })}
-                    maxLength={10}
-                  />
-                </div>
-                <div className="form-group">
-                  <label>Full Name (As per PAN) *</label>
-                  <input
-                    type="text"
-                    placeholder="Enter full name"
-                    value={newTaxpayer.name || ''}
-                    onChange={(e) => setNewTaxpayer({ ...newTaxpayer, name: e.target.value })}
-                  />
-                </div>
-                <div className="form-group">
-                  <label>Date of Birth</label>
-                  <input type="date" />
-                </div>
-                <div className="form-group">
-                  <label>Residential Status</label>
-                  <select>
-                    <option>Resident</option>
-                    <option>Non-Resident (NRI)</option>
-                    <option>Resident Not Ordinarily Resident (RNOR)</option>
-                  </select>
-                </div>
-              </div>
-            )}
+            <div className="add-flow-content">
+                {step === 1 ? (
+                    <div className="grid-2-col">
+                        <Field label="PAN *" error={errors.pan}><TextInput value={draft.pan} upper maxLength={10} onChange={pan => set({ pan })} /></Field>
+                        <Field label="Date of birth *" error={errors.dob}><TextInput type="date" value={draft.dob} onChange={dob => set({ dob })} /></Field>
+                        <Field label="First name (as on PAN)"><TextInput value={draft.firstName} maxLength={25} onChange={firstName => set({ firstName })} /></Field>
+                        <Field label="Middle name"><TextInput value={draft.middleName} maxLength={25} onChange={middleName => set({ middleName })} /></Field>
+                        <Field label="Surname (as on PAN) *" error={errors.lastName}><TextInput value={draft.lastName} maxLength={75} onChange={lastName => set({ lastName })} /></Field>
+                        <Field label="Residential status">
+                            <SelectInput value={draft.residentialStatus} onChange={v => set({ residentialStatus: v as Draft['residentialStatus'] })}
+                                options={[['RES', 'Resident'], ['NRI', 'Non-Resident (NRI)'], ['RNOR', 'Resident but Not Ordinarily Resident']]} />
+                        </Field>
+                    </div>
+                ) : (
+                    <div className="income-selection">
+                        <p className="text-muted mb-4">Select everything that applies. This decides which ITR form you need.</p>
+                        <div className="grid-2-col">
+                            {SOURCES.map(([id, title, desc]) => (
+                                <label className="checkbox-card" key={id}>
+                                    <input type="checkbox" checked={draft.sources.includes(id)} onChange={() => toggle(id)} />
+                                    <div className="cc-content">
+                                        <span className="cc-title">{title}</span>
+                                        <span className="cc-desc">{desc}</span>
+                                    </div>
+                                </label>
+                            ))}
+                        </div>
+                        {sourceError && <span className="field-error">{sourceError}</span>}
+                        <div className="recommended-badge mt-4">
+                            <CheckCircle2 color="var(--success)" size={18} />
+                            <span>You need: <strong>{form}</strong>{form !== 'ITR-1' && '. Only ITR-1 can be completed here for now.'}</span>
+                        </div>
+                    </div>
+                )}
+            </div>
+            <div className="add-flow-footer">
+                <button className="btn btn-secondary" onClick={() => (step === 1 ? onDone() : setStep(1))}>{step === 1 ? 'Cancel' : 'Back'}</button>
+                {step === 1
+                    ? <button className="btn btn-primary" onClick={next}>Next Step</button>
+                    : <button className="btn btn-primary" disabled={Boolean(sourceError)} onClick={save}>Save Taxpayer</button>}
+            </div>
+        </div>
+    );
+};
 
-            {step === 2 && (
-              <div className="income-selection">
-                <p className="text-muted mb-4">Select all applicable income sources. We'll automatically determine the correct ITR form.</p>
-                <div className="grid-2-col">
-                  <label className="checkbox-card">
-                    <input type="checkbox" defaultChecked onChange={(e) => {
-                      if (e.target.checked) setNewTaxpayer({ ...newTaxpayer, itrType: 'ITR-1' });
-                    }} />
-                    <div className="cc-content">
-                      <span className="cc-title">Salary / Pension</span>
-                      <span className="cc-desc">Income from salary or pension</span>
-                    </div>
-                  </label>
-                  <label className="checkbox-card">
-                    <input type="checkbox" onChange={(e) => {
-                      if (e.target.checked) setNewTaxpayer({ ...newTaxpayer, itrType: 'ITR-3' });
-                    }} />
-                    <div className="cc-content">
-                      <span className="cc-title">Business / Profession</span>
-                      <span className="cc-desc">Freelance, consulting, or trading</span>
-                    </div>
-                  </label>
-                  <label className="checkbox-card">
-                    <input type="checkbox" onChange={(e) => {
-                      if (e.target.checked) setNewTaxpayer({ ...newTaxpayer, itrType: 'ITR-2' });
-                    }} />
-                    <div className="cc-content">
-                      <span className="cc-title">Capital Gains</span>
-                      <span className="cc-desc">Stocks, mutual funds, or property</span>
-                    </div>
-                  </label>
-                  <label className="checkbox-card">
-                    <input type="checkbox" defaultChecked />
-                    <div className="cc-content">
-                      <span className="cc-title">Other Sources</span>
-                      <span className="cc-desc">Interest, dividends, family pension</span>
-                    </div>
-                  </label>
+const MyTaxpayers = () => {
+    const dispatch = useDispatch();
+    const { list, activeId } = useSelector((s: RootState) => s.taxpayers);
+    const returns = useSelector((s: RootState) => s.returns);
+    const year = useSelector((s: RootState) => s.settings.assessmentYear);
+    // The open form lives in the URL so other pages can link straight to it.
+    const [params, setParams] = useSearchParams();
+    const editing = list.find(t => t.id === params.get('edit'));
+    const formOpen = params.has('add') || Boolean(editing);
+
+    const statusOf = (t: Taxpayer) => returns[returnKey(t.id, year)]?.status ?? 'Draft';
+    const badge = (t: Taxpayer) => (
+        <span className={`badge badge-${statusOf(t) === 'Draft' ? 'warning' : 'success'}`}>{statusOf(t)}</span>
+    );
+    const remove = (t: Taxpayer) => {
+        if (window.prompt(`This deletes ${fullName(t)} and all their returns. Type DELETE to confirm.`) === 'DELETE') dispatch(deleteTaxpayer(t.id));
+    };
+    const actions = (t: Taxpayer) => (
+        <>
+            <button className="icon-btn text-muted" aria-label={`Edit ${fullName(t)}`} onClick={() => setParams({ edit: t.id })}><Edit2 size={16} /></button>
+            <button className="icon-btn text-error" aria-label={`Delete ${fullName(t)}`} onClick={() => remove(t)}><Trash2 size={16} /></button>
+        </>
+    );
+
+    return (
+        <div className="taxpayer-container">
+            <div className="taxpayer-header">
+                <div>
+                    <h2>My Taxpayers</h2>
+                    <p className="text-muted">Prepare returns for yourself and your family.</p>
                 </div>
-                <div className="recommended-badge mt-4">
-                  <CheckCircle2 color="var(--success)" size={18} />
-                  <span>Recommended Form: <strong>{newTaxpayer.itrType}</strong></span>
-                </div>
-              </div>
-            )}
-          </div>
-          <div className="add-flow-footer">
-            <button className="btn btn-secondary" onClick={() => {
-              if (step === 1) setIsAdding(false);
-              else setStep(1);
-            }}>
-              {step === 1 ? 'Cancel' : 'Back'}
-            </button>
-            {step === 1 ? (
-              <button className="btn btn-primary" onClick={handleNextStep}>Next Step</button>
+                {!formOpen && <button className="btn btn-primary" onClick={() => setParams({ add: '1' })}><UserPlus size={18} /> Add Taxpayer</button>}
+            </div>
+
+            {formOpen ? (
+                <TaxpayerForm key={editing?.id ?? 'new'} existing={editing} others={list.filter(t => t.id !== editing?.id)} onDone={() => setParams({})} />
+            ) : list.length === 0 ? (
+                <div className="card text-muted">No taxpayers yet. Add one to start a return.</div>
             ) : (
-              <button className="btn btn-primary" onClick={handleSaveTaxpayer}>Save Taxpayer</button>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="taxpayer-list">
-          <div className="desktop-table card p-0">
-            <table className="w-full text-left">
-              <thead>
-                <tr>
-                  <th>Taxpayer Name</th>
-                  <th>PAN</th>
-                  <th>ITR Type</th>
-                  <th>FY Status ({assessmentYear})</th>
-                  <th className="text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {taxpayers.map(t => (
-                  <tr key={t.id} className={t.id === activeTaxpayerId ? 'active-row' : ''}>
-                    <td className="font-medium">
-                      {t.name}
-                      {t.id === activeTaxpayerId && <span className="badge badge-neutral ml-2">Active</span>}
-                    </td>
-                    <td className="text-muted">{t.pan}</td>
-                    <td><span className="badge badge-neutral">{t.itrType}</span></td>
-                    <td>
-                      <span className={`badge badge-${t.filingStatus === 'Processed' ? 'success' : 'warning'}`}>
-                        {t.filingStatus}
-                      </span>
-                    </td>
-                    <td className="text-right table-actions">
-                      {t.id !== activeTaxpayerId && (
-                        <button className="btn btn-secondary btn-sm" onClick={() => setActiveTaxpayerId(t.id)}>
-                          Switch
-                        </button>
-                      )}
-                      <button className="icon-btn text-muted"><Edit2 size={16} /></button>
-                      <button className="icon-btn text-error" onClick={() => handleDelete(t.id, t.name)}><Trash2 size={16} /></button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                <div className="taxpayer-list">
+                    <div className="desktop-table card p-0">
+                        <table className="w-full text-left">
+                            <thead>
+                                <tr><th>Name</th><th>PAN</th><th>Form</th><th>Status (AY {year})</th><th className="text-right">Actions</th></tr>
+                            </thead>
+                            <tbody>
+                                {list.map(t => (
+                                    <tr key={t.id} className={t.id === activeId ? 'active-row' : ''}>
+                                        <td className="font-medium">
+                                            {fullName(t)}
+                                            {t.id === activeId && <span className="badge badge-neutral ml-2">Active</span>}
+                                        </td>
+                                        <td className="text-muted">{maskPan(t.pan)}</td>
+                                        <td><span className="badge badge-neutral">{recommendForm(t)}</span></td>
+                                        <td>{badge(t)}</td>
+                                        <td className="text-right table-actions">
+                                            {t.id !== activeId && <button className="btn btn-secondary btn-sm" onClick={() => dispatch(setActiveTaxpayer(t.id))}>Switch</button>}
+                                            {actions(t)}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
 
-          <div className="mobile-cards">
-            {taxpayers.map(t => (
-              <div key={t.id} className={`card tp-card ${t.id === activeTaxpayerId ? 'active-card' : ''}`}>
-                <div className="tp-card-header">
-                  <div>
-                    <h4>{t.name}</h4>
-                    <span className="text-muted text-sm">{t.pan}</span>
-                  </div>
-                  {t.id === activeTaxpayerId && <span className="badge badge-neutral">Active</span>}
-                </div>
-                <div className="tp-card-body">
-                  <div className="grid-2-col gap-2 mt-2 border-t pt-2">
-                    <div>
-                      <span className="text-xs text-muted block uppercase">Form</span>
-                      <span className="font-medium">{t.itrType}</span>
+                    <div className="mobile-cards">
+                        {list.map(t => (
+                            <div key={t.id} className={`card tp-card ${t.id === activeId ? 'active-card' : ''}`}>
+                                <div className="tp-card-header">
+                                    <div>
+                                        <h4>{fullName(t)}</h4>
+                                        <span className="text-muted text-sm">{maskPan(t.pan)} · {recommendForm(t)}</span>
+                                    </div>
+                                    {badge(t)}
+                                </div>
+                                <div className="tp-card-actions border-t mt-3 pt-3">
+                                    {t.id !== activeId
+                                        ? <button className="btn btn-secondary w-full" onClick={() => dispatch(setActiveTaxpayer(t.id))}>Switch Profile</button>
+                                        : <span className="text-sm font-medium w-full">Active profile</span>}
+                                    <div className="icon-actions">{actions(t)}</div>
+                                </div>
+                            </div>
+                        ))}
                     </div>
-                    <div>
-                      <span className="text-xs text-muted block uppercase">Status</span>
-                      <span className={`badge badge-${t.filingStatus === 'Processed' ? 'success' : 'warning'} mt-1`}>
-                        {t.filingStatus}
-                      </span>
-                    </div>
-                  </div>
                 </div>
-                <div className="tp-card-actions border-t mt-3 pt-3">
-                  {t.id !== activeTaxpayerId ? (
-                    <button className="btn btn-secondary w-full" onClick={() => setActiveTaxpayerId(t.id)}>Switch Profile</button>
-                  ) : (
-                    <div className="active-text text-sm font-medium text-center w-full text-primary">Currently Editing</div>
-                  )}
-                  <div className="icon-actions">
-                    <button className="icon-btn"><Edit2 size={18} /></button>
-                    <button className="icon-btn text-error" onClick={() => handleDelete(t.id, t.name)}><Trash2 size={18} /></button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+            )}
         </div>
-      )}
-    </div>
-  );
+    );
 };
 
 export default MyTaxpayers;

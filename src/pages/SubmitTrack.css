@@ -208,3 +208,12 @@
         display: none;
     }
 }
+.private-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0 1rem;
+}
+
+.timeline {
+    margin-bottom: 1.5rem;
+}

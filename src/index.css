@@ -173,3 +173,20 @@ label {
   margin: 0 auto;
   padding: 0 1rem;
 }
+
+@media print {
+  .top-bar,
+  .sidebar-nav,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: white;
+  }
+
+  .card {
+    border: none;
+    box-shadow: none;
+  }
+}

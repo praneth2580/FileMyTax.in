@@ -1,29 +1,15 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { YEARS } from '../../tax/rules';
 
-interface SettingsState {
-    defaultFinancialYear: string;
-    accountEmail: string;
-    theme: 'light' | 'dark';
-}
-
-const initialState: SettingsState = {
-    defaultFinancialYear: '2024-2025',
-    accountEmail: '',
-    theme: 'light',
-};
+export interface SettingsState { assessmentYear: string }
 
 const settingsSlice = createSlice({
     name: 'settings',
-    initialState,
+    initialState: { assessmentYear: YEARS[0].id } as SettingsState,
     reducers: {
-        setTheme: (state, action: PayloadAction<'light' | 'dark'>) => {
-            state.theme = action.payload;
-        },
-        setDefaultFinancialYear: (state, action: PayloadAction<string>) => {
-            state.defaultFinancialYear = action.payload;
-        },
+        setAssessmentYear: (state, { payload }: PayloadAction<string>) => { state.assessmentYear = payload; },
     },
 });
 
-export const { setTheme, setDefaultFinancialYear } = settingsSlice.actions;
+export const { setAssessmentYear } = settingsSlice.actions;
 export default settingsSlice.reducer;

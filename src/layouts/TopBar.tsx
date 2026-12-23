@@ -1,23 +1,30 @@
-import { useAppContext } from '../context/AppContext';
+import type { ChangeEvent } from 'react';
 import { UserCircle } from 'lucide-react';
+import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
+import { fullName, maskPan } from '../filing/model';
+import type { RootState } from '../store';
+import { setActiveTaxpayer } from '../store/slices/taxpayersSlice';
 import './TopBar.css';
 
-const TopBar = () => {
-    const { taxpayers, activeTaxpayerId, setActiveTaxpayerId } = useAppContext();
+const ADD_NEW = 'add_new';
 
-    const handleProfileChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        if (window.confirm("Switching profile will refresh the current application context. Continue?")) {
-            setActiveTaxpayerId(e.target.value);
-        } else {
-            e.target.value = activeTaxpayerId || '';
-        }
+const TopBar = () => {
+    const { list, activeId } = useSelector((s: RootState) => s.taxpayers);
+    const dispatch = useDispatch();
+    const navigate = useNavigate();
+
+    // Drafts save as you type, so switching never loses anything.
+    const handleChange = (e: ChangeEvent<HTMLSelectElement>) => {
+        if (e.target.value === ADD_NEW) navigate('/taxpayers?add=1');
+        else dispatch(setActiveTaxpayer(e.target.value));
     };
 
     return (
         <header className="top-bar">
             <div className="top-bar-left">
                 <div className="logo">
-                    <img src="/logo.png" width='50px' alt="FileMyTax Logo" className="logo-img" />
+                    <img src={`${import.meta.env.BASE_URL}logo.png`} width="50" alt="FileMyTax.in" className="logo-img" />
                 </div>
             </div>
 
@@ -26,20 +33,13 @@ const TopBar = () => {
             </div>
 
             <div className="top-bar-right">
-                <div className="top-bar-controls">
-                    <div className="control-group profile-group">
-                        <UserCircle size={20} className="profile-icon" />
-                        <select
-                            className="topbar-select profile-select"
-                            value={activeTaxpayerId || ''}
-                            onChange={handleProfileChange}
-                        >
-                            {taxpayers.map(t => (
-                                <option key={t.id} value={t.id}>{t.name} ({t.pan.slice(0, 4)}...)</option>
-                            ))}
-                            <option value="add_new">+ Add Taxpayer</option>
-                        </select>
-                    </div>
+                <div className="control-group profile-group">
+                    <UserCircle size={20} className="profile-icon" />
+                    <select className="topbar-select" aria-label="Active taxpayer" value={activeId ?? ''} onChange={handleChange}>
+                        {list.length === 0 && <option value="">No taxpayer yet</option>}
+                        {list.map(t => <option key={t.id} value={t.id}>{fullName(t)} ({maskPan(t.pan)})</option>)}
+                        <option value={ADD_NEW}>+ Add Taxpayer</option>
+                    </select>
                 </div>
             </div>
         </header>
