@@ -1,0 +1,50 @@
+.papers {
+    list-style: none;
+}
+
+.papers > li {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 1rem;
+    align-items: start;
+    padding: 1.25rem 0;
+    border-top: 1px solid var(--line);
+}
+
+.paper-dot {
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border: 2px solid var(--slate);
+    border-radius: 50%;
+}
+
+.paper-dot.have {
+    border-color: var(--green);
+    background: var(--green);
+    color: var(--white);
+}
+
+.paper-file {
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.papers input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.papers label {
+    position: relative;
+    cursor: pointer;
+}
+
+.papers label:focus-within {
+    outline: 3px solid var(--magenta);
+}

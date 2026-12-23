@@ -1,0 +1,23 @@
+.rosette {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+}
+
+.rosette canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    mix-blend-mode: multiply;
+    animation: turn 260s linear infinite;
+}
+
+.rosette canvas + canvas {
+    animation-direction: reverse;
+    animation-duration: 340s;
+}
+
+@keyframes turn {
+    to { transform: rotate(360deg); }
+}

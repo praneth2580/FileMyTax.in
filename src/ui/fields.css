@@ -1,0 +1,262 @@
+.field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 1.25rem 1rem;
+    align-items: end;
+}
+
+.field.wide {
+    grid-column: 1 / -1;
+}
+
+.field label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-weight: 500;
+}
+
+.input {
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.5rem 1rem;
+    border: 2px solid transparent;
+    border-radius: 0.875rem;
+    background: var(--white);
+    color: var(--navy);
+    font: inherit;
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.input::placeholder {
+    color: #7f96a8;
+    font-weight: 400;
+}
+
+.input:focus {
+    outline: none;
+    border-color: var(--navy);
+}
+
+.bad .input {
+    border-color: var(--magenta);
+}
+
+.field-note,
+.field-error {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: 0.9375rem;
+    color: var(--slate);
+}
+
+.field-error {
+    color: var(--magenta-deep);
+    font-weight: 600;
+}
+
+.money {
+    position: relative;
+    display: block;
+}
+
+.money > span {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--slate);
+}
+
+.money .input {
+    padding-left: 2.1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The one answer a question is about: written large on the page, not in a box. */
+.big-money .input,
+.big-text .input {
+    min-height: 0;
+    padding: 0 0 0.25rem;
+    border: 0;
+    border-bottom: 3px solid var(--navy);
+    border-radius: 0;
+    background: none;
+    font-size: clamp(2.25rem, 7vw, 4rem);
+    font-weight: 700;
+    font-stretch: 90%;
+    letter-spacing: -0.02em;
+}
+
+.big-text .input {
+    font-size: clamp(1.75rem, 5vw, 2.75rem);
+}
+
+.big-money .input {
+    padding-left: 0.75em;
+}
+
+.big-money .money > span {
+    left: 0;
+    font-size: clamp(2.25rem, 7vw, 4rem);
+    font-weight: 700;
+    font-stretch: 90%;
+}
+
+.big-money .input:focus,
+.big-text .input:focus {
+    border-bottom-color: var(--magenta);
+}
+
+.big-money .field-note {
+    margin-top: 0.6rem;
+    font-size: 1.125rem;
+}
+
+.choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+}
+
+.choice {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3.25rem;
+    padding: 0.6rem 1.25rem 0.6rem 0.9rem;
+    border: 2px solid transparent;
+    border-radius: 1.65rem;
+    background: var(--white);
+    color: var(--navy);
+    text-align: left;
+    line-height: 1.25;
+    transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+
+.choice:hover {
+    border-color: var(--navy);
+}
+
+.choice:active {
+    transform: scale(0.97);
+}
+
+.choice strong {
+    font-weight: 600;
+}
+
+.choice small {
+    display: block;
+    font-size: 0.875rem;
+    color: var(--slate);
+}
+
+.tick {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 2px solid #9fb6c4;
+    border-radius: 50%;
+}
+
+.many .tick {
+    border-radius: 0.45rem;
+}
+
+.choice[aria-pressed='true'] {
+    background: var(--navy);
+    color: var(--white);
+}
+
+.choice[aria-pressed='true'] small {
+    color: #c7dbe6;
+}
+
+.choice[aria-pressed='true'] .tick {
+    border-color: var(--marigold);
+    background: var(--marigold);
+    color: var(--navy);
+}
+
+.toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.toggle input {
+    appearance: none;
+    flex: none;
+    width: 3rem;
+    height: 1.75rem;
+    margin: 0;
+    padding: 0.2rem;
+    border-radius: 99px;
+    background: #8aa3b3;
+    transition: background 0.2s;
+    cursor: pointer;
+}
+
+.toggle input::before {
+    content: '';
+    display: block;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 50%;
+    background: var(--white);
+    transition: transform 0.2s;
+}
+
+.toggle input:checked {
+    background: var(--navy);
+}
+
+.toggle input:checked::before {
+    transform: translateX(1.25rem);
+}
+
+.entries {
+    display: grid;
+    gap: 1.75rem;
+    justify-items: start;
+}
+
+.entry {
+    display: flex;
+    align-items: start;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+@media (max-width: 860px) {
+    .entry {
+        position: relative;
+    }
+
+    .entry > .icon-button {
+        position: absolute;
+        top: -0.6rem;
+        right: -0.5rem;
+    }
+
+    .entry + .entry > .icon-button {
+        top: 1.15rem;
+    }
+}
+
+.entry .field-grid {
+    flex: 1;
+}
+
+.entry + .entry {
+    padding-top: 1.75rem;
+    border-top: 2px dotted #8fb4c0;
+}

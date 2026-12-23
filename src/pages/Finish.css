@@ -1,0 +1,103 @@
+.finish {
+    display: grid;
+    gap: 1.75rem;
+}
+
+.finish > h1 + .lede {
+    margin-top: -0.75rem;
+}
+
+.steps {
+    display: grid;
+    gap: 1.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+}
+
+.steps li {
+    position: relative;
+    display: grid;
+    gap: 0.35rem;
+    justify-items: start;
+    padding-left: 3.5rem;
+    counter-increment: step;
+}
+
+.steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: var(--navy);
+    color: var(--white);
+    font-weight: 700;
+}
+
+.steps li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 2.75rem;
+    bottom: -1.25rem;
+    left: 1.06rem;
+    border-left: 2px dotted #8fb4c0;
+}
+
+.steps .button {
+    margin-top: 0.5rem;
+}
+
+.file-form {
+    display: grid;
+    gap: 1.25rem;
+    justify-items: start;
+    margin-top: 1rem;
+}
+
+.file-form .field-grid {
+    width: 100%;
+}
+
+.track {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.track button {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-height: 3.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--slate);
+    font-size: 1.25rem;
+}
+
+.track button.done {
+    color: var(--navy);
+    font-weight: 700;
+}
+
+.track-dot {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+}
+
+.done .track-dot {
+    border-color: var(--green);
+    background: var(--green);
+    color: var(--white);
+}

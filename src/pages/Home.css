@@ -1,0 +1,58 @@
+.home {
+    display: grid;
+    gap: 1.75rem;
+}
+
+.home > h1 + .lede {
+    margin-top: -0.75rem;
+}
+
+.path {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.path button {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--slate);
+}
+
+.path button:not(:disabled) {
+    color: var(--navy);
+    font-weight: 600;
+}
+
+.path button:disabled {
+    cursor: default;
+}
+
+.path-dot {
+    display: grid;
+    place-items: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+}
+
+.done .path-dot {
+    border-color: var(--green);
+    background: var(--green);
+    color: var(--white);
+}
+
+@media (max-width: 860px) {
+    .home {
+        gap: 1.25rem;
+    }
+}

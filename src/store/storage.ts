@@ -11,7 +11,13 @@ export const loadState = (): RootState | undefined => {
     try {
         const raw = localStorage.getItem(KEY);
         const state = raw ? JSON.parse(raw) as RootState : undefined;
-        return state?.taxpayers && state.returns && state.settings ? state : undefined;
+        if (!state?.taxpayers || !state.returns || !state.settings) return undefined;
+        // Drafts saved before the question-by-question version lack these lists.
+        for (const ret of Object.values(state.returns)) {
+            ret.done ??= [];
+            ret.data.topics ??= [];
+        }
+        return state;
     } catch {
         return undefined;
     }

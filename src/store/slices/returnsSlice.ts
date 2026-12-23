@@ -20,7 +20,10 @@ const returnsSlice = createSlice({
             ret.data = payload.data;
             ret.updatedAt = payload.now;
         },
-        setStep: (state, { payload }: Keyed<{ step: number }>) => { open(state, payload.key).step = payload.step; },
+        markDone: (state, { payload }: Keyed<{ question: string }>) => {
+            const { done } = open(state, payload.key);
+            if (!done.includes(payload.question)) done.push(payload.question);
+        },
         setStatus: (state, { payload }: Keyed<{ status: FilingStatus; today: string }>) => {
             const ret = open(state, payload.key);
             ret.status = payload.status;
@@ -41,5 +44,5 @@ const returnsSlice = createSlice({
     },
 });
 
-export const { updateReturn, setStep, setStatus, addDocuments, removeDocument } = returnsSlice.actions;
+export const { updateReturn, markDone, setStatus, addDocuments, removeDocument } = returnsSlice.actions;
 export default returnsSlice.reducer;

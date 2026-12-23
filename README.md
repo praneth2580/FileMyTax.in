@@ -9,7 +9,7 @@ A guided Indian Income Tax Return (ITR) filing assistant that helps users calcul
 ## 🚀 Core Features
 
 *   **Multi-Taxpayer Management**: One account to manage tax returns for multiple individuals (e.g., family members).
-*   **Guided ITR-1 Wizard**: Six steps (Personal Details -> Income -> Deductions -> Taxes Paid -> Regime Comparison -> Review). ITR-2 and ITR-4 are planned.
+*   **A Conversation, Not a Form**: One plain question at a time for ITR-1, skipping whatever doesn't apply. ITR-2 and ITR-4 are planned.
 *   **Smart Tax Regime Comparison**: Side-by-side comparison of Old vs. New tax regimes to maximize savings.
 *   **Comprehensive Income Sources**: Salary or pension, one house, interest, dividends, family pension, and tax-free long-term share gains (112A).
 *   **Document Checklist**: List your Form 16, 26AS, AIS, and investment proofs. Files are never uploaded.
@@ -24,22 +24,16 @@ This project is built with modern, high-performance web technologies:
 *   **Lucide React**: Iconography
 *   **React Router**: Navigation
 
-## 📖 UX Architecture
+## 📖 How the Experience Works
 
-The application is structured around 7 core pages designed for clarity and ease of use:
+A personal assistant rather than a dashboard: no sidebar, one question on screen, and a live tax figure throughout.
 
-1.  **Dashboard**: Instant clarity on filing status, pending actions, and estimated tax/refund.
-2.  **My Taxpayers**: Manage profiles, add new taxpayers with PAN validation and income type selection.
-3.  **Start Filing (Wizard)**: The core 6-step guided process, saved as you type.
-4.  **Documents**: Checklist of the papers behind a return.
-5.  **Tax Summary**: A transparent breakdown of income, deductions, and tax computation.
-6.  **Submit & Track**: E-verification guidance and submission tracking timeline.
-7.  **Settings**: Account management and data export controls.
+*   `src/journey/questions.ts`: the whole conversation in order. Add a question here.
+*   `src/journey/topics.ts`: the "which of these apply?" answers that decide which questions appear.
+*   `src/ui/Rosette.tsx`: the banknote-style seal that draws itself as chapters are completed.
+*   `src/pages/`: home, meeting a new person, filing and tracking, tax working, papers, people, and your data.
 
-### Design Philosophy
-*   **Aesthetics**: Professional fintech tone (Deep blue primary accent, modern typography).
-*   **Usability**: Card-based UI structure, strong numeric hierarchy, and clear validation states.
-*   **Trust**: Designed to feel calm, structured, and trustworthy—like a digital tax advisor.
+Colours come from Indian banknotes and are defined in `src/index.css`. The typeface is Anek Latin, hosted with the app.
 
 ## 💻 Getting Started
 

@@ -1,0 +1,62 @@
+/* A printed slip, torn along the bottom. */
+.slip {
+    --tooth: 14px;
+    display: grid;
+    gap: 2rem;
+    padding: 2rem clamp(1.25rem, 5vw, 2.5rem) 3rem;
+    background: var(--white);
+    mask:
+        linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
+        conic-gradient(from -45deg at 50% 100%, #0000 90deg, #000 0) bottom / var(--tooth) var(--tooth) repeat-x;
+}
+
+.slip h2 {
+    margin-bottom: 0.4rem;
+}
+
+.slip dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.35rem 0;
+}
+
+.slip dd {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.slip .total {
+    margin-top: 0.35rem;
+    border-top: 1px solid var(--navy);
+    font-weight: 700;
+}
+
+.slip-result {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0 1rem;
+    padding-top: 1rem;
+    border-top: 2px dotted #8fb4c0;
+    font-size: 1.375rem;
+    font-weight: 600;
+}
+
+.slip-result strong {
+    font-size: 2.25rem;
+    font-stretch: 88%;
+}
+
+.slip-result.refund strong {
+    color: var(--green);
+}
+
+@media print {
+    .slip {
+        gap: 1rem;
+        padding: 0;
+        mask: none;
+    }
+}

@@ -5,7 +5,8 @@ import { recommendForm, type ReturnData, type Taxpayer } from './model';
 
 export interface Issue { step: number; field: string; message: string }
 
-export const STEPS = ['Personal Details', 'Income Details', 'Deductions', 'Taxes Paid', 'Tax Regime', 'Review & Confirm'];
+/** Issue.step is an index into this list. */
+export const CHAPTERS = ['You', 'Money in', 'Savings', 'Tax paid', 'Your choice', 'Check'];
 
 export const validateTaxpayer = (t: Omit<Taxpayer, 'id'>, others: Taxpayer[], rules: YearRules): Record<string, string> => {
     const errors: Record<string, string> = {};
@@ -19,7 +20,7 @@ export const validateTaxpayer = (t: Omit<Taxpayer, 'id'>, others: Taxpayer[], ru
     return errors;
 };
 
-/** Everything that would stop the return from being accepted, tagged with the wizard step that fixes it. */
+/** Everything that would stop the return from being accepted, tagged with the chapter that fixes it. */
 export const validateReturn = (taxpayer: Taxpayer, data: ReturnData, c: Computation, rules: YearRules, today: string): Issue[] => {
     const issues: Issue[] = [];
     const need = (ok: unknown, step: number, field: string, message: string) => {

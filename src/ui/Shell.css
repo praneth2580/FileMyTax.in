@@ -1,0 +1,99 @@
+.top {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: var(--page);
+    margin: 0 auto;
+    padding: 1.25rem var(--gutter) 0;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 700;
+    font-size: 1.125rem;
+    font-stretch: 110%;
+    color: var(--navy);
+    text-decoration: none;
+}
+
+.me {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.3rem 1rem 0.3rem 0.3rem;
+    border: 0;
+    border-radius: 99px;
+    background: var(--white);
+    color: var(--navy);
+    font-weight: 600;
+    anchor-name: --me;
+}
+
+.avatar {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: var(--magenta);
+    color: var(--white);
+    font-weight: 700;
+}
+
+.menu {
+    position: fixed;
+    inset: 4.75rem max(var(--gutter), calc((100vw - var(--page)) / 2 + var(--gutter))) auto auto;
+    width: min(19rem, calc(100vw - 2 * var(--gutter)));
+    padding: 0.6rem;
+    border: 0;
+    border-radius: 1.25rem;
+    background: var(--white);
+    color: var(--navy);
+    box-shadow: 0 1.5rem 4rem rgb(6 40 77 / 0.28);
+}
+
+.menu:popover-open {
+    animation: drop 0.22s ease-out;
+}
+
+@keyframes drop {
+    from { opacity: 0; transform: translateY(-0.5rem) scale(0.97); }
+}
+
+.menu > a,
+.menu > button {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.4rem 0.75rem;
+    border: 0;
+    border-radius: 0.75rem;
+    background: none;
+    color: inherit;
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+}
+
+.menu > :is(a, button):hover,
+.menu > [aria-current='true'] {
+    background: var(--aqua);
+}
+
+.menu small {
+    display: block;
+    color: var(--slate);
+}
+
+.menu hr {
+    margin: 0.5rem 0.75rem;
+    border: 0;
+    border-top: 1px solid var(--line);
+}

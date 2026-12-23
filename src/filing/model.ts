@@ -26,6 +26,8 @@ export interface OtherTds extends SalaryTds { section: string }
 export interface TaxPayment { bsr: string; date: string; challan: string; amount: number }
 
 export interface ReturnData {
+    /** Optional subjects the user said apply to them. See journey/topics.ts. */
+    topics: string[];
     eligible: boolean;
     contact: {
         flat: string; area: string; city: string; state: string; pin: string;
@@ -60,7 +62,8 @@ export interface DocFile { id: string; name: string; category: string; addedOn: 
 
 export interface TaxReturn {
     data: ReturnData;
-    step: number;
+    /** Ids of the questions the user has answered or passed. */
+    done: string[];
     status: FilingStatus;
     /** Set once the user marks the return as filed; freezes date-based fees. */
     filedOn: string | null;
@@ -69,6 +72,7 @@ export interface TaxReturn {
 }
 
 export const emptyReturnData = (): ReturnData => ({
+    topics: [],
     eligible: false,
     contact: { flat: '', area: '', city: '', state: '', pin: '', email: '', mobile: '', fatherName: '' },
     salary: {
@@ -88,7 +92,7 @@ export const emptyReturnData = (): ReturnData => ({
 });
 
 export const emptyReturn = (): TaxReturn => ({
-    data: emptyReturnData(), step: 0, status: 'Draft', filedOn: null, updatedAt: null, documents: [],
+    data: emptyReturnData(), done: [], status: 'Draft', filedOn: null, updatedAt: null, documents: [],
 });
 
 export const fullName = (t: Taxpayer) => [t.firstName, t.middleName, t.lastName].filter(Boolean).join(' ');

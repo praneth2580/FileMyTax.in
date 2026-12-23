@@ -1,0 +1,10 @@
+.people {
+    list-style: none;
+}
+
+.people > li {
+    display: flex;
+    gap: 1rem;
+    padding: 1.25rem 0;
+    border-top: 1px solid var(--line);
+}
